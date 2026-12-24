@@ -14,6 +14,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -110,6 +111,9 @@ fun decimal(value: Double): String = String.format(Locale.ENGLISH, "%.1f", value
 
 /** Units the user chose, available to every screen. */
 val LocalPrefs = staticCompositionLocalOf { Prefs() }
+
+/** The user's own picture, if they have added one. */
+val LocalPhoto = staticCompositionLocalOf<ImageBitmap?> { null }
 
 fun energyText(kcal: Double, unit: EnergyUnit): String =
     "${Units.energy(kcal, unit).roundToInt()} ${if (unit == EnergyUnit.KCAL) "kcal" else "kJ"}"

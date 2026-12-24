@@ -1,6 +1,9 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -165,8 +168,11 @@ fun <T : Any> FieldsDialog(
 @Composable
 fun Avatar(name: String, size: Int, modifier: Modifier = Modifier) {
     Box(modifier.size(size.dp).clip(CircleShape).background(Palette.MintSoft), contentAlignment = Alignment.Center) {
+        val photo = LocalPhoto.current
         val first = name.trim()
-        if (first.isEmpty()) {
+        if (photo != null) {
+            Image(photo, tr("Your photo", "আপনার ছবি"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else if (first.isEmpty()) {
             Icon(painterResource(R.drawable.ic_person), tr("Profile", "প্রোফাইল"), Modifier.size((size * 0.6f).dp), tint = Palette.Mint)
         } else {
             Text(

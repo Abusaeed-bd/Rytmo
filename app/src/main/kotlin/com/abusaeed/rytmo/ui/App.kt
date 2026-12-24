@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,8 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,7 +63,8 @@ fun RytmoApp(
     onToggleLanguage: () -> Unit,
 ) {
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalPrefs provides prefs) {
+    val photo by viewModel.photo.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalPrefs provides prefs, LocalPhoto provides photo) {
         Screens(viewModel, onPrivacyChanged, onAppearanceChanged, onToggleLanguage)
     }
 }
@@ -103,38 +103,30 @@ private fun Screens(
     BackHandler(enabled = page == Page.TABS && tab != Tab.TODAY) { tab = Tab.TODAY }
 
     Scaffold(
-        bottomBar = {
-            if (page == Page.TABS) {
-                NavigationBar(containerColor = Palette.Card) {
-                    Tab.entries.forEach {
-                        NavigationBarItem(
-                            selected = tab == it,
-                            onClick = { tab = it },
-                            icon = { Icon(painterResource(it.icon), null) },
-                            label = { Text(tr(it.en, it.bn), fontSize = 11.sp, maxLines = 1) },
-                        )
-                    }
-                }
-            }
-        },
+        bottomBar = { if (page == Page.TABS) FloatingBar(tab) { tab = it } },
     ) { padding ->
         // A new scroll position for every screen.
         key(page, tab) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    // The page scrolls behind the floating bar; the space at the end keeps it readable.
+                    .padding(top = padding.calculateTopPadding())
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Color.Unspecified)
-                    Spacer(Modifier.width(10.dp))
-                    Text("RYTMO", fontWeight = FontWeight.SemiBold, letterSpacing = 5.sp)
-                    Spacer(Modifier.weight(1f))
-                    if (page == Page.TABS) {
-                        Avatar(profile.name, 36, Modifier.clickable { page = Page.SETTINGS })
+                if (page == Page.TABS && tab == Tab.TODAY) {
+                    Greeting(profile.name) { page = Page.SETTINGS }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Color.Unspecified)
+                        Spacer(Modifier.width(10.dp))
+                        Text("RYTMO", fontWeight = FontWeight.SemiBold, letterSpacing = 5.sp)
+                        Spacer(Modifier.weight(1f))
+                        if (page == Page.TABS) {
+                            Avatar(profile.name, 40, Modifier.clickable { page = Page.SETTINGS })
+                        }
                     }
                 }
 
@@ -193,6 +185,7 @@ private fun Screens(
                         }
                     }
                 }
+                Spacer(Modifier.height(padding.calculateBottomPadding()))
             }
         }
     }

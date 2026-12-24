@@ -38,3 +38,13 @@ backup and privacy. Google sign-in is optional. To switch it on:
 
 Keep the signing key in the `DEBUG_KEYSTORE_B64` repository secret, or sign-in stops working when the
 cached key expires.
+
+## Home screen and profile photo (0.7)
+
+The Today screen has an animated recovery ring, one card per number and a floating tab bar.
+Fonts: Outfit and Plus Jakarta Sans (SIL Open Font License, texts in `app/src/main/assets/licenses`).
+Animations follow the phone's animation-speed setting.
+
+A profile photo is picked with Android's photo picker (no storage permission) and a small copy is kept
+inside the app. It is part of the Google account backup when that is on, but not of the backup file.
+"Delete all Rytmo data" removes it.

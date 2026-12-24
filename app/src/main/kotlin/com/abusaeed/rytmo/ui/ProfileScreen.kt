@@ -2,8 +2,15 @@ package com.abusaeed.rytmo.ui
 
 import android.app.TimePickerDialog
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -177,9 +185,25 @@ private fun Account(profile: Profile, viewModel: HomeViewModel) {
     val clientId = stringResource(R.string.google_web_client_id)
     var busy by rememberSaveable { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
+    val hasPhoto = LocalPhoto.current != null
+    val photoFailed by viewModel.photoFailed.collectAsStateWithLifecycle()
+    // Android's own picker: the app sees only the one picture that is chosen.
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
+        if (it != null) viewModel.setPhoto(it)
+    }
+    val choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Avatar(profile.name, 76)
+        Avatar(profile.name, 104, Modifier.clip(CircleShape).clickable(onClick = choose))
+        Row {
+            TextButton(onClick = choose) {
+                Text(if (hasPhoto) tr("Change photo", "ছবি বদলান") else tr("Add your photo", "নিজের ছবি দিন"))
+            }
+            if (hasPhoto) {
+                TextButton(onClick = viewModel::removePhoto) { Text(tr("Remove", "সরান"), color = Palette.Coral) }
+            }
+        }
+        if (photoFailed) Text(tr("Could not use that picture.", "ছবিটা নেওয়া গেল না।"), color = Palette.Amber, fontSize = 13.sp)
         Text(profile.name.ifEmpty { tr("Your profile", "আপনার প্রোফাইল") }, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         if (profile.googleEmail.isNotEmpty()) {
             Muted(profile.googleEmail)

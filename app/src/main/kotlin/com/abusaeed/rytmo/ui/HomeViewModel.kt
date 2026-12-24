@@ -2,6 +2,8 @@ package com.abusaeed.rytmo.ui
 
 import android.app.Application
 import android.app.backup.BackupManager
+import androidx.compose.ui.graphics.asImageBitmap
+import com.abusaeed.rytmo.data.ProfilePhoto
 import android.net.Uri
 import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
@@ -159,6 +161,28 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         mutablePrefs.value = prefs
     }
 
+    private val mutablePhoto = MutableStateFlow(ProfilePhoto.load(getApplication<Application>())?.asImageBitmap())
+    val photo = mutablePhoto.asStateFlow()
+
+    private val mutablePhotoFailed = MutableStateFlow(false)
+    val photoFailed = mutablePhotoFailed.asStateFlow()
+
+    fun setPhoto(uri: Uri) {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching { ProfilePhoto.save(getApplication<Application>(), uri) }.getOrNull()
+            }
+            mutablePhotoFailed.value = saved == null
+            if (saved != null) mutablePhoto.value = saved.asImageBitmap()
+        }
+    }
+
+    fun removePhoto() {
+        ProfilePhoto.delete(getApplication<Application>())
+        mutablePhoto.value = null
+        mutablePhotoFailed.value = false
+    }
+
     fun signedIn(name: String, email: String) {
         settings.googleName = name
         settings.googleEmail = email
@@ -303,6 +327,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.IO) { database.clearAllTables() }
             if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())
             settings.clear()
+            removePhoto()
             mutablePrefs.value = readPrefs()
             mutable.value = HomeState(phase = Phase.NEEDS_PERMISSION)
             mutableProfile.value = readProfile()

@@ -1,18 +1,33 @@
 package com.abusaeed.rytmo.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -32,6 +47,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 @Composable
 fun TodayScreen(
@@ -51,42 +67,52 @@ fun TodayScreen(
     val heart = Sources.preferred(today?.readings?.get(DataType.HEART_RATE).orEmpty())
     val exercise = today?.readings?.get(DataType.EXERCISE).orEmpty()
 
-    Title(tr("Your day", "আপনার দিন"))
-
     if (privacy.askAboutBackup) BackupQuestion(viewModel)
 
-    Panel {
-        val (word, color) = recoveryWord(recovery)
-        DayDial(
-            hours = DayDetail.hourly(heart, zone),
-            sleep = Sources.preferredSleep(today?.sleep.orEmpty()).map { minuteOfDay(it.start) to minuteOfDay(it.end) },
-            exercise = Sources.preferred(exercise).map {
-                minuteOfDay(it.time) to (minuteOfDay(it.time) + it.value.toInt()) % 1440
+    // One clock for the ring, the numbers and the bars. A tap on the ring runs it again.
+    var replay by remember { mutableIntStateOf(0) }
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(replay) {
+        entrance.snapTo(0f)
+        entrance.animateTo(1f, tween(1600, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)))
+    }
+    val p = entrance.value
+    fun up(value: Int) = (value * p).roundToInt()
+
+    val (word, color) = recoveryWord(recovery)
+    ScoreRing(
+        fraction = p * when (recovery) {
+            is Recovery.Ready -> recovery.score / 100f
+            is Recovery.Calibrating -> recovery.nights / recovery.required.toFloat()
+            is Recovery.Missing -> 0f
+        },
+        centre = when (recovery) {
+            is Recovery.Ready -> up(recovery.score).toString()
+            is Recovery.Calibrating -> "${recovery.nights}/${recovery.required}"
+            is Recovery.Missing -> "—"
+        },
+        label = tr("Recovery", "রিকভারি"),
+        word = word,
+        color = color,
+    ) { replay++ }
+
+    val asleep = day?.asleepMin
+    Rise(0) {
+        AdviceCard(
+            when {
+                asleep == null -> tr(
+                    "No sleep data for last night yet. Open Kstyle to sync the band.",
+                    "গত রাতের ঘুমের ডেটা এখনো নেই। ব্যান্ড sync করতে Kstyle খুলুন।",
+                )
+                profile.sleepNeedMin - asleep >= 15 -> tr(
+                    "You slept ${hm(profile.sleepNeedMin - asleep)} less than you need. An early night will help.",
+                    "দরকারের চেয়ে ${hm(profile.sleepNeedMin - asleep)} কম ঘুমিয়েছেন। আজ আগে ঘুমালে ভালো হবে।",
+                )
+                else -> tr("You got about the sleep you need. A good base for the day.", "দরকার মতো ঘুম হয়েছে। দিনের ভালো শুরু।")
             },
-            now = minuteOfDay(Instant.now()),
-            centre = when (recovery) {
-                is Recovery.Ready -> recovery.score.toString()
-                is Recovery.Calibrating -> "${recovery.nights}/${recovery.required}"
-                is Recovery.Missing -> "—"
-            },
-            centreLabel = word,
-            fraction = when (recovery) {
-                is Recovery.Ready -> recovery.score / 100f
-                is Recovery.Calibrating -> recovery.nights / recovery.required.toFloat()
-                is Recovery.Missing -> 0f
-            },
-            color = color,
-            description = tr("Your day on a 24 hour clock", "২৪ ঘণ্টার ঘড়িতে আপনার দিন"),
-        )
-        Muted(
-            tr(
-                "Pink: heart rate by hour · Blue: sleep · Yellow: exercise · Centre: Recovery",
-                "গোলাপি: ঘণ্টাভিত্তিক হার্ট রেট · নীল: ঘুম · হলুদ: ব্যায়াম · মাঝে: রিকভারি",
-            ),
         )
     }
 
-    // Three numbers at a glance, plus steps.
     val energy = run {
         val wake = day?.wakeTime
         val sleepHr = day?.sleepHr
@@ -97,20 +123,108 @@ fun TodayScreen(
         if (wake == null || sleepHr == null || start == null) null
         else DayDetail.energy(start, sleepHr, wake, heart)
     }
-    TileRow {
-        Tile(tr("Sleep", "ঘুম"), sleepScore?.score?.toString(), Palette.Indigo, day?.asleepMin?.let { hm(it) }) { open(Tab.SLEEP) }
-        Tile(
-            tr("Load 0–21", "লোড ০–২১"), day?.load?.let { decimal(it) }, Palette.Coral,
-            if (profile.age == 0) tr("Add date of birth", "জন্ম তারিখ দিন") else null,
-        ) { open(Tab.ACTIVITY) }
+    val latestHeart = heart.maxByOrNull { it.time }
+    val latestOxygen = Sources.preferred(today?.readings?.get(DataType.SPO2).orEmpty()).maxByOrNull { it.time }
+    val oxygen = latestOxygen?.value ?: day?.spo2
+    val none = tr("No reading", "রিডিং নেই")
+
+    CardRow {
+        Rise(1, Modifier.weight(1f)) {
+            val score = sleepScore?.score
+            MetricCard(
+                tr("Sleep", "ঘুম"), score?.let { up(it).toString() } ?: "—", "",
+                asleep?.let { tr("${hm(it)} of ${hm(profile.sleepNeedMin)}", "${hm(it)} / ${hm(profile.sleepNeedMin)}") } ?: none,
+                Palette.Indigo, Modifier.fillMaxWidth(), fraction = score?.let { p * it / 100f },
+                onClick = { open(Tab.SLEEP) },
+                icon = { MovingIcon(Glyph.MOON, Palette.Indigo, Motion.SWAY, period = 4000) },
+            )
+        }
+        Rise(2, Modifier.weight(1f)) {
+            val load = day?.load
+            MetricCard(
+                tr("Load", "লোড"), load?.let { decimal(it * p) } ?: "—", "",
+                if (profile.age == 0) tr("Add date of birth", "জন্ম তারিখ দিন") else tr("of 21", "২১-এর মধ্যে"),
+                Palette.Coral, Modifier.fillMaxWidth(), fraction = load?.let { p * (it / 21.0).toFloat() },
+                onClick = { open(Tab.ACTIVITY) },
+                icon = { MovingIcon(Glyph.FLAME, Palette.Coral, Motion.FLICKER, period = 1400) },
+            )
+        }
     }
-    TileRow {
-        Tile(
-            tr("Energy (draft)", "এনার্জি (খসড়া)"), energy?.last()?.second?.toString(), Palette.Mint,
-            energy?.let { tr("from ${it.first().second}", "শুরু ${it.first().second}") },
-        ) {}
-        Tile(tr("Steps", "পদক্ষেপ"), day?.steps?.let { number(it) }, Palette.Amber, day?.stepsSource?.let { appName(it) }) {
-            open(Tab.ACTIVITY)
+    CardRow {
+        Rise(3, Modifier.weight(1f)) {
+            val now = energy?.last()?.second
+            MetricCard(
+                tr("Energy", "এনার্জি"), now?.let { up(it).toString() } ?: "—", "",
+                energy?.let { tr("draft · from ${it.first().second}", "খসড়া · শুরু ${it.first().second}") } ?: tr("draft", "খসড়া"),
+                Palette.Mint, Modifier.fillMaxWidth(), fraction = now?.let { p * it / 100f },
+                icon = { MovingIcon(Glyph.BATTERY, Palette.Mint, Motion.BREATHE, filled = false) },
+            )
+        }
+        Rise(4, Modifier.weight(1f)) {
+            val steps = day?.steps
+            val goal = profile.stepGoal
+            MetricCard(
+                tr("Steps", "পদক্ষেপ"), steps?.let { number((it * p).roundToLong()) } ?: "—", "",
+                when {
+                    steps == null -> none
+                    steps >= goal -> tr("goal ${number(goal.toLong())} reached", "লক্ষ্য ${number(goal.toLong())} পূরণ")
+                    else -> tr("${number(goal - steps)} to go", "আর ${number(goal - steps)} বাকি")
+                },
+                Palette.Amber, Modifier.fillMaxWidth(), fraction = steps?.let { p * it / goal.toFloat() },
+                onClick = { open(Tab.ACTIVITY) },
+                icon = { MovingIcon(Glyph.WALKER, Palette.Amber, Motion.BOB, filled = false, period = 900) },
+            )
+        }
+    }
+    CardRow {
+        Rise(5, Modifier.weight(1f)) {
+            val bpm = latestHeart?.value?.roundToInt()
+            val beat = bpm?.let { (60_000 / it.coerceIn(30, 220)) } ?: 1000
+            MetricCard(
+                tr("Heart rate", "হার্ট রেট"), bpm?.let { up(it).toString() } ?: "—", if (bpm == null) "" else "bpm",
+                latestHeart?.let { tr("at ${clock(it.time)}", "${clock(it.time)}-এ") } ?: none,
+                Palette.Pink, Modifier.fillMaxWidth(),
+                onClick = { open(Tab.BODY) },
+                // A new beat speed needs a new animation.
+                icon = { key(beat) { MovingIcon(Glyph.HEART, Palette.Pink, if (bpm == null) Motion.NONE else Motion.BEAT, period = beat) } },
+                extra = {
+                    if (bpm != null) PulseLine(Palette.Pink, Modifier.fillMaxWidth().height(18.dp), 1600)
+                    else Spacer(Modifier.height(18.dp))
+                },
+            )
+        }
+        Rise(6, Modifier.weight(1f)) {
+            val percent = oxygen?.roundToInt()
+            MetricCard(
+                tr("Blood oxygen", "রক্তে অক্সিজেন"), percent?.let { up(it).toString() } ?: "—", if (percent == null) "" else "%",
+                latestOxygen?.let { tr("at ${clock(it.time)}", "${clock(it.time)}-এ") }
+                    ?: if (percent != null) tr("last night", "গত রাতে") else none,
+                Palette.Sky, Modifier.fillMaxWidth(), fraction = percent?.let { p * it / 100f },
+                onClick = { open(Tab.BODY) },
+                icon = { MovingIcon(Glyph.DROP, Palette.Sky, Motion.BOB, period = 1800) },
+            )
+        }
+    }
+
+    Panel {
+        Heading(tr("Your 24 hours", "আপনার ২৪ ঘণ্টা"))
+        DayDial(
+            hours = DayDetail.hourly(heart, zone),
+            sleep = Sources.preferredSleep(today?.sleep.orEmpty()).map { minuteOfDay(it.start) to minuteOfDay(it.end) },
+            exercise = Sources.preferred(exercise).map {
+                minuteOfDay(it.time) to (minuteOfDay(it.time) + it.value.toInt()) % 1440
+            },
+            now = minuteOfDay(Instant.now()),
+            centre = latestHeart?.value?.roundToInt()?.toString() ?: "—",
+            centreLabel = tr("latest bpm", "শেষ bpm"),
+            fraction = 0f,
+            color = Palette.Coral,
+            description = tr("Your day on a 24 hour clock", "২৪ ঘণ্টার ঘড়িতে আপনার দিন"),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Legend(Palette.Coral, tr("Heart rate", "হার্ট রেট"))
+            Legend(Palette.Indigo, tr("Sleep", "ঘুম"))
+            Legend(Palette.Amber, tr("Exercise", "ব্যায়াম"))
         }
     }
 
@@ -214,21 +328,14 @@ fun Part(label: String, context: String, part: Int) {
 }
 
 @Composable
-fun TileRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
+private fun CardRow(content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }
 
 @Composable
-fun androidx.compose.foundation.layout.RowScope.Tile(
-    title: String,
-    value: String?,
-    color: Color,
-    sub: String?,
-    onClick: () -> Unit,
-) {
-    Panel(Modifier.weight(1f).clickable(onClick = onClick)) {
-        Muted(title)
-        Text(value ?: "—", color = if (value == null) Palette.Muted else color, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-        Muted(sub ?: " ")
+private fun Legend(color: Color, name: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(9.dp).clip(CircleShape).background(color))
+        Muted(name)
     }
 }
