@@ -10,7 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.abusaeed.rytmo.domain.DaySummary
 import java.time.Instant
 import java.time.LocalDate
@@ -33,49 +34,127 @@ data class DayEntity(
     val activeKcal: Double?,
     val sleepSource: String?,
     val stepsSource: String?,
+    val load: Double?,
 )
 
 fun DaySummary.toEntity() = DayEntity(
     date.toString(), asleepMin, inBedMin, awakeMin, deepMin, remMin, lightMin,
     bedTime?.toEpochMilli(), wakeTime?.toEpochMilli(), hrvMs, sleepHr, spo2, steps,
-    activeKcal, sleepSource, stepsSource,
+    activeKcal, sleepSource, stepsSource, load,
 )
 
 fun DayEntity.toDomain() = DaySummary(
     LocalDate.parse(date), asleepMin, inBedMin, awakeMin, deepMin, remMin, lightMin,
     bedTime?.let(Instant::ofEpochMilli), wakeTime?.let(Instant::ofEpochMilli), hrvMs, sleepHr,
-    spo2, steps, activeKcal, sleepSource, stepsSource,
+    spo2, steps, activeKcal, sleepSource, stepsSource, load,
 )
+
+/** One day of readings, compressed. */
+@Entity(tableName = "raw_day")
+class RawEntity(@PrimaryKey val date: String, val data: ByteArray)
+
+/** A habit ticked for a day. */
+@Entity(tableName = "journal", primaryKeys = ["date", "tag"])
+data class JournalEntity(val date: String, val tag: String)
+
+/** Something written in by hand: food, water, weight, glucose, period. */
+@Entity(tableName = "logs")
+data class LogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val time: Long,
+    val type: String,
+    val value: Double,
+    val note: String,
+)
+
+/** Whether a piece of advice helped. */
+@Entity(tableName = "feedback", primaryKeys = ["date", "advice"])
+data class FeedbackEntity(val date: String, val advice: String, val helpful: Boolean)
 
 @Dao
 interface DayDao {
     @Query("SELECT * FROM daily ORDER BY date")
     suspend fun all(): List<DayEntity>
 
-    @Query("DELETE FROM daily WHERE date >= :from")
-    suspend fun deleteFrom(from: String)
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(rows: List<DayEntity>)
 
-    @Transaction
-    suspend fun replaceFrom(from: String, rows: List<DayEntity>) {
-        deleteFrom(from)
-        insert(rows)
-    }
+    @Query("SELECT * FROM raw_day ORDER BY date")
+    suspend fun raw(): List<RawEntity>
+
+    @Query("SELECT * FROM raw_day WHERE date = :date")
+    suspend fun raw(date: String): RawEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRaw(row: RawEntity)
 }
 
-@Database(entities = [DayEntity::class], version = 2, exportSchema = false)
+@Dao
+interface NoteDao {
+    @Query("SELECT * FROM journal")
+    suspend fun journal(): List<JournalEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun tick(row: JournalEntity)
+
+    @Query("DELETE FROM journal WHERE date = :date AND tag = :tag")
+    suspend fun untick(date: String, tag: String)
+
+    @Query("SELECT * FROM logs ORDER BY time DESC")
+    suspend fun logs(): List<LogEntity>
+
+    @Insert
+    suspend fun add(row: LogEntity)
+
+    @Query("DELETE FROM logs WHERE id = :id")
+    suspend fun remove(id: Long)
+
+    @Query("SELECT * FROM feedback")
+    suspend fun feedback(): List<FeedbackEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun rate(row: FeedbackEntity)
+}
+
+@Database(
+    entities = [DayEntity::class, RawEntity::class, JournalEntity::class, LogEntity::class, FeedbackEntity::class],
+    version = 3,
+    exportSchema = false,
+)
 abstract class RytmoDatabase : RoomDatabase() {
     abstract fun days(): DayDao
+
+    abstract fun notes(): NoteDao
 
     companion object {
         @Volatile private var instance: RytmoDatabase? = null
 
+        /** Saved history must survive every update, so each schema change gets a migration. */
+        private val FROM_2_TO_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `daily` ADD COLUMN `load` REAL")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `raw_day` (`date` TEXT NOT NULL, `data` BLOB NOT NULL, PRIMARY KEY(`date`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `journal` (`date` TEXT NOT NULL, `tag` TEXT NOT NULL, PRIMARY KEY(`date`, `tag`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`time` INTEGER NOT NULL, `type` TEXT NOT NULL, `value` REAL NOT NULL, `note` TEXT NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `feedback` (`date` TEXT NOT NULL, `advice` TEXT NOT NULL, " +
+                        "`helpful` INTEGER NOT NULL, PRIMARY KEY(`date`, `advice`))",
+                )
+            }
+        }
+
         fun get(context: Context): RytmoDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, RytmoDatabase::class.java, "rytmo.db")
-                // Everything here can be read again from Health Connect.
-                .fallbackToDestructiveMigration(dropAllTables = true)
+                .addMigrations(FROM_2_TO_3)
+                // Only the very first test build used version 1.
+                .fallbackToDestructiveMigrationFrom(true, 1)
                 .build()
                 .also { instance = it }
         }

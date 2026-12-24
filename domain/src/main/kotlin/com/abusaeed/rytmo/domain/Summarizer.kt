@@ -17,12 +17,19 @@ object Summarizer {
 
     private val ASLEEP = setOf(StageType.LIGHT, StageType.DEEP, StageType.REM, StageType.ASLEEP)
 
-    fun summarize(raw: RawData, zone: ZoneId, from: LocalDate, to: LocalDate): List<DaySummary> {
+    fun summarize(
+        raw: RawData,
+        zone: ZoneId,
+        from: LocalDate,
+        to: LocalDate,
+        maxHeartRate: Double? = null,
+    ): List<DaySummary> {
         fun dateOf(sample: Sample) = sample.time.atZone(zone).toLocalDate()
 
         val stepsByDay = raw.steps.filter { it.value >= 0 }.groupBy(::dateOf)
         val kcalByDay = raw.activeKcal.filter { it.value >= 0 }.groupBy(::dateOf)
         val heartRate = raw.heartRate.filter { it.value in 25.0..250.0 }.sortedBy { it.time }
+        val heartRateByDay = heartRate.groupBy(::dateOf)
         val hrv = raw.hrv.filter { it.value > 0 }.sortedBy { it.time }
         val spo2 = raw.spo2.filter { it.value in 50.0..100.0 }.sortedBy { it.time }
 
@@ -55,6 +62,9 @@ object Summarizer {
                     stepsSource = steps.firstOrNull()?.source,
                     activeKcal = Sources.preferredTotal(kcalByDay[date].orEmpty())
                         .takeIf { it.isNotEmpty() }?.sumOf { it.value },
+                    load = maxHeartRate?.let { max ->
+                        Load.compute(Sources.preferred(heartRateByDay[date].orEmpty()), max)?.load
+                    },
                 )
                 if (night.isEmpty()) base else withSleep(base, night, inBed)
             }

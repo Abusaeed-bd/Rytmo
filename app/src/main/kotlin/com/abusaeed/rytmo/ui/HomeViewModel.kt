@@ -8,9 +8,10 @@ import androidx.lifecycle.viewModelScope
 import com.abusaeed.rytmo.data.HealthSource
 import com.abusaeed.rytmo.data.Repository
 import com.abusaeed.rytmo.data.RytmoDatabase
+import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.domain.DayData
+import com.abusaeed.rytmo.domain.DayRaw
 import com.abusaeed.rytmo.domain.DaySummary
-import com.abusaeed.rytmo.domain.Sample
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -23,10 +24,14 @@ import kotlinx.coroutines.launch
 
 enum class Phase { LOADING, UNAVAILABLE, NEEDS_PERMISSION, READY }
 
+data class Profile(val age: Int, val sleepNeedMin: Int, val wakeAt: Int, val trackCycle: Boolean)
+
 data class HomeState(
     val phase: Phase = Phase.LOADING,
     val days: List<DaySummary> = emptyList(),
-    val heartRate: List<Sample> = emptyList(),
+    val today: DayData? = null,
+    /** Saved readings of yesterday and today, for last night's charts. */
+    val recent: DayRaw = DayRaw(),
     val syncedAt: Instant? = null,
     val syncing: Boolean = false,
     val partialPermission: Boolean = false,
@@ -42,15 +47,33 @@ data class CheckState(
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val health = HealthSource(application)
-    private val repository = Repository(health, RytmoDatabase.get(application).days())
+    private val settings = Settings(application)
+    private val database = RytmoDatabase.get(application)
+    private val repository = Repository(health, database.days(), settings)
     private val mutable = MutableStateFlow(HomeState())
     private var job: Job? = null
 
     private val mutableCheck = MutableStateFlow(CheckState())
     private var checkJob: Job? = null
 
+    private val mutableProfile = MutableStateFlow(readProfile())
+
     val state = mutable.asStateFlow()
     val check = mutableCheck.asStateFlow()
+    val profile = mutableProfile.asStateFlow()
+
+    private fun readProfile() = Profile(settings.age, settings.sleepNeedMin, settings.wakeAt, settings.trackCycle)
+
+    fun saveProfile(profile: Profile) {
+        val ageChanged = profile.age != settings.age
+        settings.age = profile.age
+        settings.sleepNeedMin = profile.sleepNeedMin
+        settings.wakeAt = profile.wakeAt
+        settings.trackCycle = profile.trackCycle
+        mutableProfile.value = readProfile()
+        // Load depends on the age, so earlier days are worked out again.
+        if (ageChanged) refresh()
+    }
 
     fun loadCheck(date: LocalDate) {
         checkJob?.cancel()
@@ -67,22 +90,35 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
     val requestedPermissions = health.requestedPermissions
+
+    private suspend fun recentReadings(): DayRaw {
+        val today = LocalDate.now()
+        return repository.savedDay(today.minusDays(1)).plus(repository.savedDay(today))
+    }
 
     fun refresh() {
         if (job?.isActive == true) return
         job = viewModelScope.launch {
             try {
                 if (health.sdkStatus() != HealthConnectClient.SDK_AVAILABLE) {
-                    mutable.update { it.copy(phase = Phase.UNAVAILABLE) }
+                    mutable.update { it.copy(phase = Phase.UNAVAILABLE, days = repository.stored()) }
                     return@launch
                 }
                 val granted = health.granted()
+                val stored = repository.stored()
                 if (!health.hasAnyData(granted)) {
-                    mutable.update { it.copy(phase = Phase.NEEDS_PERMISSION) }
+                    // A restored backup can be looked at before access is given.
+                    val recent = recentReadings()
+                    mutable.update {
+                        it.copy(
+                            phase = if (stored.isEmpty()) Phase.NEEDS_PERMISSION else Phase.READY,
+                            days = stored, recent = recent,
+                        )
+                    }
                     return@launch
                 }
-                val stored = repository.stored()
                 mutable.update {
                     it.copy(
                         phase = Phase.READY, days = stored, syncing = true, failed = false,
@@ -90,9 +126,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 val result = repository.sync(granted)
+                val recent = recentReadings()
                 mutable.update {
                     it.copy(
-                        days = result.days, heartRate = result.heartRateToday,
+                        days = result.days, today = result.today, recent = recent,
                         syncedAt = Instant.now(), syncing = false,
                     )
                 }

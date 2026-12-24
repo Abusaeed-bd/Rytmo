@@ -1,0 +1,102 @@
+package com.abusaeed.rytmo.ui
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.abusaeed.rytmo.domain.DaySummary
+import com.abusaeed.rytmo.domain.Sources
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** English and Bangla side by side, so one can never be added without the other. */
+@Composable
+fun tr(en: String, bn: String): String =
+    if (LocalConfiguration.current.locales[0].language == "bn") bn else en
+
+@Composable
+fun Title(text: String, sub: String? = null) {
+    Column {
+        Text(text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+        if (sub != null) Muted(sub)
+    }
+}
+
+@Composable
+fun Heading(text: String, trailing: String? = null, color: Color = Palette.Muted) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        if (trailing != null) Tag(trailing, color)
+    }
+}
+
+@Composable
+fun Tag(text: String, color: Color = Palette.Muted) {
+    val shape = RoundedCornerShape(50)
+    Text(
+        text,
+        Modifier.border(1.dp, if (color == Palette.Muted) Palette.Line else color, shape).padding(horizontal = 9.dp, vertical = 2.dp),
+        color = color,
+        fontSize = 11.sp,
+    )
+}
+
+@Composable
+fun Line(label: String, value: String, sub: String? = null, color: Color = Palette.Ink, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, fontSize = 14.sp)
+            if (sub != null) Muted(sub)
+        }
+        Text(value, color = color, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+fun hm(minutes: Int): String = tr("${minutes / 60}h ${minutes % 60}m", "${minutes / 60}ঘ ${minutes % 60}মি")
+
+private val CLOCK = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+
+fun clock(time: Instant): String = CLOCK.format(time.atZone(ZoneId.systemDefault()))
+
+fun clock(minuteOfDay: Int): String {
+    val m = ((minuteOfDay % 1440) + 1440) % 1440
+    return CLOCK.format(java.time.LocalTime.of(m / 60, m % 60))
+}
+
+fun minuteOfDay(time: Instant): Int = time.atZone(ZoneId.systemDefault()).toLocalTime().toSecondOfDay() / 60
+
+fun appName(source: String): String = when (source) {
+    Sources.KSTYLE -> "Kstyle OS"
+    Sources.GOOGLE_FIT -> "Google Fit"
+    "android" -> "Phone"
+    else -> if (source.startsWith("com.android.healthconnect.phone")) "Phone" else source
+}
+
+fun List<DaySummary>.on(date: java.time.LocalDate): DaySummary? = firstOrNull { it.date == date }
+
+fun number(value: Long): String = String.format(Locale.ENGLISH, "%,d", value)
+
+fun decimal(value: Double): String = String.format(Locale.ENGLISH, "%.1f", value)

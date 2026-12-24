@@ -1,0 +1,165 @@
+package com.abusaeed.rytmo.ui
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abusaeed.rytmo.R
+
+enum class Tab(val icon: Int, val en: String, val bn: String) {
+    TODAY(R.drawable.ic_tab_today, "Today", "আজ"),
+    SLEEP(R.drawable.ic_tab_sleep, "Sleep", "ঘুম"),
+    BODY(R.drawable.ic_tab_body, "Body", "শরীর"),
+    ACTIVITY(R.drawable.ic_tab_activity, "Activity", "অ্যাক্টিভিটি"),
+}
+
+private enum class Page { TABS, SETTINGS, CHECK }
+
+@Composable
+fun RytmoApp(viewModel: HomeViewModel, onToggleLanguage: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
+    var page by rememberSaveable { mutableStateOf(Page.TABS) }
+    val context = LocalContext.current
+    val permissions = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { viewModel.refresh() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+
+    val openHealthConnect: () -> Unit = {
+        runCatching { context.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
+    }
+
+    if (page == Page.CHECK) {
+        DataCheckScreen(viewModel) { page = Page.SETTINGS }
+        return
+    }
+    BackHandler(enabled = page == Page.TABS && tab != Tab.TODAY) { tab = Tab.TODAY }
+
+    Scaffold(
+        bottomBar = {
+            if (page == Page.TABS) {
+                NavigationBar(containerColor = Palette.Card) {
+                    Tab.entries.forEach {
+                        NavigationBarItem(
+                            selected = tab == it,
+                            onClick = { tab = it },
+                            icon = { Icon(painterResource(it.icon), null) },
+                            label = { Text(tr(it.en, it.bn), fontSize = 11.sp, maxLines = 1) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        // A new scroll position for every screen.
+        key(page, tab) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Color.Unspecified)
+                    Spacer(Modifier.width(10.dp))
+                    Text("RYTMO", fontWeight = FontWeight.SemiBold, letterSpacing = 5.sp)
+                    Spacer(Modifier.weight(1f))
+                    if (page == Page.TABS) {
+                        TextButton(onClick = { page = Page.SETTINGS }) { Text(tr("Settings", "সেটিংস")) }
+                    }
+                }
+
+                if (page == Page.SETTINGS) {
+                    SettingsScreen(
+                        profile = profile,
+                        saveProfile = viewModel::saveProfile,
+                        onDataCheck = { page = Page.CHECK },
+                        onHealthConnect = openHealthConnect,
+                        onToggleLanguage = onToggleLanguage,
+                        onBack = { page = Page.TABS },
+                    )
+                } else {
+                    when (state.phase) {
+                        Phase.LOADING -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Phase.UNAVAILABLE -> Panel {
+                            Text(tr("Health Connect is not available on this phone, or it needs an update.", "এই ফোনে Health Connect নেই, অথবা আপডেট দরকার।"))
+                        }
+                        Phase.NEEDS_PERMISSION -> Panel {
+                            Text(tr("Allow Health Connect", "Health Connect অনুমতি দিন"), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                            Muted(
+                                tr(
+                                    "Rytmo only reads your health data, and it stays on this phone.",
+                                    "Rytmo শুধু আপনার স্বাস্থ্য ডেটা পড়ে, আর ডেটা এই ফোনেই থাকে।",
+                                ),
+                            )
+                            Button(onClick = { permissions.launch(viewModel.requestedPermissions) }) {
+                                Text(tr("Allow access", "অনুমতি দিন"))
+                            }
+                            TextButton(onClick = openHealthConnect) { Text(tr("Open Health Connect", "Health Connect খুলুন")) }
+                        }
+                        Phase.READY -> {
+                            if (state.syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            else state.syncedAt?.let { Muted(tr("Updated ${clock(it)}", "আপডেট ${clock(it)}")) }
+                            if (state.failed) Panel { Text(tr("Could not read the data. Showing what is saved.", "ডেটা পড়া যায়নি। জমানো ডেটা দেখাচ্ছে।"), color = Palette.Amber) }
+                            if (state.partialPermission) {
+                                Panel {
+                                    Muted(tr("Some data types are not allowed, so they show as missing.", "কিছু ডেটার অনুমতি নেই, তাই সেগুলো দেখাচ্ছে না।"))
+                                    TextButton(onClick = { permissions.launch(viewModel.requestedPermissions) }) {
+                                        Text(tr("Allow", "অনুমতি দিন"))
+                                    }
+                                }
+                            }
+                            when (tab) {
+                                Tab.TODAY -> TodayScreen(state, profile) { tab = it }
+                                Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
+                                Tab.BODY -> BodyScreen(state)
+                                Tab.ACTIVITY -> ActivityScreen(state, profile) { page = Page.SETTINGS }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

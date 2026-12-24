@@ -47,6 +47,8 @@ data class DaySummary(
     val activeKcal: Double? = null,
     val sleepSource: String? = null,
     val stepsSource: String? = null,
+    /** 0..21, needs the age to be set. */
+    val load: Double? = null,
 ) {
     val isEmpty: Boolean
         get() = asleepMin == null && hrvMs == null && sleepHr == null &&
