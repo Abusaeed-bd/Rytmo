@@ -192,10 +192,4 @@ private fun Readings(text: String) {
     if (text.isNotEmpty()) Text(text, fontSize = 12.sp, lineHeight = 18.sp, fontFamily = FontFamily.Monospace)
 }
 
-private fun appName(source: String): String = when (source) {
-    "com.kieslect.fashion" -> "Kstyle OS"
-    "com.google.android.apps.fitness" -> "Google Fit"
-    else -> source
-}
-
 private fun number(value: Double): String = String.format(Locale.ENGLISH, "%d", value.roundToInt())

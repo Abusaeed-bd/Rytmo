@@ -26,15 +26,16 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
     val day = state.days.on(date)
     val history = state.days.filter { it.date.isBefore(date) && !it.date.isBefore(date.minusDays(28)) }
 
-    Title(tr("Sleep", "ঘুম"), day?.bedTime?.let { "${clock(it)} – ${day.wakeTime?.let(::clock)}" })
+    Title(tr("Sleep", "ঘুম"), day?.bedTime?.let { "${clock(it)} – ${day.wakeTime?.let { end -> clock(end) }}" })
 
-    if (day?.asleepMin == null) {
+    val asleep = day?.asleepMin
+    if (day == null || asleep == null) {
         Panel { Text(tr("No sleep recorded for last night. Open Kstyle to sync the band.", "গত রাতের ঘুমের ডেটা নেই। ব্যান্ড sync করতে Kstyle খুলুন।")) }
     } else {
         val score = SleepAnalysis.score(day, profile.sleepNeedMin)!!
         Panel {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(hm(day.asleepMin), Modifier.weight(1f), fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                Text(hm(asleep), Modifier.weight(1f), fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
                 Text(score.score.toString(), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Palette.Indigo)
             }
             Muted(tr("Asleep · Sleep score (draft)", "ঘুমের সময় · ঘুমের স্কোর (খসড়া)"))
