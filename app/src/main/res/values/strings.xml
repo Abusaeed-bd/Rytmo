@@ -69,5 +69,5 @@
     <string name="kstyle_only_title">Not available through Health Connect</string>
     <string name="kstyle_only">Stress, Body Battery, Body Load and Kstyle’s own scores. Stress needs a direct band link; the scores we can work out ourselves.</string>
     <!-- The "Web application" client ID from Google Cloud. Not a secret. Sign-in is off while empty. -->
-    <string name="google_web_client_id" translatable="false">667784619141-igpo2r98a4qkdvin52l9hfr8lkbkvuam.apps.googleusercontent.com</string>
+    <string name="google_web_client_id" translatable="false">667784619141-s4i351nok6onmee5eqf15nf6tu0mebju.apps.googleusercontent.com</string>
 </resources>
