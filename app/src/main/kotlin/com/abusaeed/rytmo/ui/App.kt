@@ -23,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -54,17 +55,22 @@ enum class Tab(val icon: Int, val en: String, val bn: String) {
 private enum class Page { TABS, SETTINGS, CHECK }
 
 @Composable
-fun RytmoApp(viewModel: HomeViewModel, onToggleLanguage: () -> Unit) {
+fun RytmoApp(viewModel: HomeViewModel, onPrivacyChanged: () -> Unit, onToggleLanguage: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val notes by viewModel.notes.collectAsStateWithLifecycle()
+    val privacy by viewModel.privacy.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var page by rememberSaveable { mutableStateOf(Page.TABS) }
     val context = LocalContext.current
     val permissions = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
     ) { viewModel.refresh() }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.reloadPrivacy()
+        viewModel.refresh()
+    }
+    LaunchedEffect(privacy.appLock, privacy.hideScreen) { onPrivacyChanged() }
 
     val openHealthConnect: () -> Unit = {
         runCatching { context.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
@@ -115,6 +121,8 @@ fun RytmoApp(viewModel: HomeViewModel, onToggleLanguage: () -> Unit) {
                 if (page == Page.SETTINGS) {
                     SettingsScreen(
                         profile = profile,
+                        privacy = privacy,
+                        viewModel = viewModel,
                         saveProfile = viewModel::saveProfile,
                         onDataCheck = { page = Page.CHECK },
                         onHealthConnect = openHealthConnect,
@@ -153,7 +161,7 @@ fun RytmoApp(viewModel: HomeViewModel, onToggleLanguage: () -> Unit) {
                                 }
                             }
                             when (tab) {
-                                Tab.TODAY -> TodayScreen(state, profile) { tab = it }
+                                Tab.TODAY -> TodayScreen(state, profile, notes, privacy, viewModel) { tab = it }
                                 Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
                                 Tab.BODY -> BodyScreen(state)
                                 Tab.ACTIVITY -> ActivityScreen(state, profile) { page = Page.SETTINGS }

@@ -6,7 +6,9 @@ Android app that reads data from the Kieslect BioKoop tracker (through Kstyle OS
 
 ## Version 0.1
 - Reads heart rate, HRV, SpO₂, sleep, steps and active calories from Health Connect (read only)
-- Saves daily summaries on the phone (no internet permission)
+- Saves readings and daily summaries on the phone (no internet permission)
+- Sleep detail, health monitor, load, trends, journal, hand-written logs and a rule-based coach
+- Optional backup to the user's Google account or to a file, app lock and screenshot block
 - Home screen with a draft Recovery score that shows how it was calculated
 - Missing data is shown as missing, never as zero
 

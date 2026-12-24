@@ -43,12 +43,12 @@
     <string name="sleep_source">Sleep from %1$s</string>
     <string name="duration">%1$sh %2$sm</string>
     <string name="privacy_title">How Rytmo uses your health data</string>
-    <string name="privacy_body">Rytmo only reads from Health Connect, to show your trends and work out scores. Daily summaries are saved on this phone. The app has no internet permission, so nothing is sent anywhere. It does not diagnose any condition.</string>
+    <string name="privacy_body">Rytmo only reads from Health Connect. It saves your readings, daily summaries and what you write in on this phone. The app has no internet permission. If you switch backup on, Android copies the saved data to your own Google account, and you can also save a backup file yourself. It does not diagnose any condition.</string>
     <string name="data_check">Data check</string>
     <string name="back">Back</string>
     <string name="copy_report">Copy report</string>
     <string name="copied">Copied. Paste it wherever you want to compare.</string>
-    <string name="check_note">Exactly what Health Connect returns. Compare it with Kstyle.</string>
+    <string name="check_note">Exactly what Health Connect returns. Compare it with Kstyle. A copied report holds your health data.</string>
     <string name="check_failed">Could not read this day.</string>
     <string name="not_allowed">Not allowed</string>
     <string name="no_data">No data</string>

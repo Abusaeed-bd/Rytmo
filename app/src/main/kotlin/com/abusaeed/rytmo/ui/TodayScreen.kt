@@ -34,7 +34,14 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 @Composable
-fun TodayScreen(state: HomeState, profile: Profile, open: (Tab) -> Unit) {
+fun TodayScreen(
+    state: HomeState,
+    profile: Profile,
+    notes: Notes,
+    privacy: Privacy,
+    viewModel: HomeViewModel,
+    open: (Tab) -> Unit,
+) {
     val date = LocalDate.now()
     val zone = ZoneId.systemDefault()
     val day = state.days.on(date)
@@ -45,6 +52,8 @@ fun TodayScreen(state: HomeState, profile: Profile, open: (Tab) -> Unit) {
     val exercise = today?.readings?.get(DataType.EXERCISE).orEmpty()
 
     Title(tr("Your day", "আপনার দিন"))
+
+    if (privacy.askAboutBackup) BackupQuestion(viewModel)
 
     Panel {
         val (word, color) = recoveryWord(recovery)
@@ -104,6 +113,8 @@ fun TodayScreen(state: HomeState, profile: Profile, open: (Tab) -> Unit) {
             open(Tab.ACTIVITY)
         }
     }
+
+    CoachCards(state, profile, notes, viewModel)
 
     Panel {
         Heading(tr("Last night’s body signals", "গত রাতের শরীরের সংকেত"))

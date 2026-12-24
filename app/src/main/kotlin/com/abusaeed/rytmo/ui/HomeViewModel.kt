@@ -1,29 +1,38 @@
 package com.abusaeed.rytmo.ui
 
 import android.app.Application
+import android.app.backup.BackupManager
+import android.net.Uri
 import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.abusaeed.rytmo.data.BackupFile
+import com.abusaeed.rytmo.data.FeedbackEntity
 import com.abusaeed.rytmo.data.HealthSource
 import com.abusaeed.rytmo.data.JournalEntity
 import com.abusaeed.rytmo.data.LogEntity
 import com.abusaeed.rytmo.data.Repository
 import com.abusaeed.rytmo.data.RytmoDatabase
 import com.abusaeed.rytmo.data.Settings
+import com.abusaeed.rytmo.domain.AdviceKind
 import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.DayRaw
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Habits
+import com.abusaeed.rytmo.domain.Rating
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class Phase { LOADING, UNAVAILABLE, NEEDS_PERMISSION, READY }
 
@@ -44,7 +53,20 @@ data class HomeState(
 data class Notes(
     val journal: Map<LocalDate, Set<String>> = emptyMap(),
     val logs: List<LogEntity> = emptyList(),
+    val ratings: Map<AdviceKind, Rating> = emptyMap(),
+    /** What was said about today's advice. */
+    val ratedToday: Map<AdviceKind, Boolean> = emptyMap(),
 )
+
+data class Privacy(
+    val cloudBackup: Boolean,
+    val lastBackup: Long,
+    val askAboutBackup: Boolean,
+    val appLock: Boolean,
+    val hideScreen: Boolean,
+)
+
+enum class FileResult { SAVED, RESTORED, FAILED }
 
 data class CheckState(
     val date: LocalDate = LocalDate.now(),
@@ -110,10 +132,116 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun loadNotes() {
         val dao = database.notes()
+        val feedback = dao.feedback().mapNotNull { row ->
+            AdviceKind.entries.firstOrNull { it.name == row.advice }?.let { it to row }
+        }
+        val today = LocalDate.now().toString()
         mutableNotes.value = Notes(
             journal = dao.journal().groupBy({ LocalDate.parse(it.date) }, { it.tag }).mapValues { it.value.toSet() },
             logs = dao.logs(),
+            ratings = feedback.groupBy({ it.first }, { it.second.helpful })
+                .mapValues { (_, list) -> Rating(list.count { it }, list.count { !it }) },
+            ratedToday = feedback.filter { it.second.date == today }.associate { it.first to it.second.helpful },
         )
+    }
+
+    fun rate(kind: AdviceKind, helpful: Boolean) {
+        viewModelScope.launch {
+            database.notes().rate(FeedbackEntity(LocalDate.now().toString(), kind.name, helpful))
+            loadNotes()
+        }
+    }
+
+    private val mutablePrivacy = MutableStateFlow(readPrivacy())
+    val privacy = mutablePrivacy.asStateFlow()
+    private val mutableFile = MutableStateFlow<FileResult?>(null)
+    val fileResult = mutableFile.asStateFlow()
+
+    private fun readPrivacy(): Privacy {
+        val twoWeeks = 14L * 24 * 60 * 60 * 1000
+        return Privacy(
+            settings.cloudBackup,
+            settings.lastBackup,
+            !settings.cloudBackup && System.currentTimeMillis() - settings.backupAskedAt > twoWeeks,
+            settings.appLock,
+            settings.hideScreen,
+        )
+    }
+
+    fun reloadPrivacy() {
+        mutablePrivacy.value = readPrivacy()
+    }
+
+    fun setCloudBackup(on: Boolean) {
+        settings.cloudBackup = on
+        // Tells Android there is something to back up.
+        if (on) BackupManager(getApplication<Application>()).dataChanged()
+        reloadPrivacy()
+    }
+
+    fun notNowBackup() {
+        settings.backupAskedAt = System.currentTimeMillis()
+        reloadPrivacy()
+    }
+
+    fun setAppLock(on: Boolean) {
+        settings.appLock = on
+        reloadPrivacy()
+    }
+
+    fun setHideScreen(on: Boolean) {
+        settings.hideScreen = on
+        reloadPrivacy()
+    }
+
+    fun exportTo(uri: Uri) {
+        viewModelScope.launch {
+            mutableFile.value = file {
+                withContext(Dispatchers.IO) {
+                    val stream = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
+                    requireNotNull(stream).use { BackupFile.write(it, database, settings) }
+                }
+                FileResult.SAVED
+            }
+        }
+    }
+
+    fun importFrom(uri: Uri) {
+        viewModelScope.launch {
+            mutableFile.value = file {
+                withContext(Dispatchers.IO) {
+                    val stream = getApplication<Application>().contentResolver.openInputStream(uri)
+                    requireNotNull(stream).use { BackupFile.read(it, database, settings) }
+                }
+                FileResult.RESTORED
+            }
+            mutableProfile.value = readProfile()
+            loadNotes()
+            mutable.update { it.copy(days = repository.stored(), recent = recentReadings()) }
+        }
+    }
+
+    private suspend fun file(work: suspend () -> FileResult): FileResult = try {
+        work()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("Rytmo", "Backup file failed: ${e.javaClass.simpleName}")
+        FileResult.FAILED
+    }
+
+    /** Removes Rytmo's own copy. Health Connect and Kstyle keep theirs. */
+    fun deleteEverything() {
+        viewModelScope.launch {
+            job?.cancelAndJoin()
+            withContext(Dispatchers.IO) { database.clearAllTables() }
+            settings.clear()
+            mutable.value = HomeState(phase = Phase.NEEDS_PERMISSION)
+            mutableProfile.value = readProfile()
+            mutableFile.value = null
+            loadNotes()
+            reloadPrivacy()
+        }
     }
 
     /** "Nothing of these" and the habits exclude each other. */

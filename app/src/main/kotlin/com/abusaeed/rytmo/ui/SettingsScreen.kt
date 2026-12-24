@@ -22,6 +22,8 @@ import com.abusaeed.rytmo.domain.Load
 @Composable
 fun SettingsScreen(
     profile: Profile,
+    privacy: Privacy,
+    viewModel: HomeViewModel,
     saveProfile: (Profile) -> Unit,
     onDataCheck: () -> Unit,
     onHealthConnect: () -> Unit,
@@ -60,6 +62,8 @@ fun SettingsScreen(
             Switch(checked = profile.trackCycle, onCheckedChange = { saveProfile(profile.copy(trackCycle = it)) })
         }
     }
+
+    PrivacyAndBackup(privacy, viewModel)
 
     Panel {
         Heading(tr("App", "অ্যাপ"))

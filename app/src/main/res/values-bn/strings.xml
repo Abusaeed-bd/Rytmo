@@ -43,12 +43,12 @@
     <string name="sleep_source">ঘুমের উৎস: %1$s</string>
     <string name="duration">%1$sঘ %2$sমি</string>
     <string name="privacy_title">Rytmo আপনার স্বাস্থ্য ডেটা কীভাবে ব্যবহার করে</string>
-    <string name="privacy_body">Rytmo শুধু Health Connect থেকে পড়ে, আপনার ধারা দেখাতে ও স্কোর হিসাব করতে। দৈনিক সারাংশ এই ফোনেই জমা থাকে। অ্যাপের ইন্টারনেট অনুমতি নেই, তাই কিছুই কোথাও পাঠানো হয় না। এটা কোনো রোগ নির্ণয় করে না।</string>
+    <string name="privacy_body">Rytmo শুধু Health Connect থেকে পড়ে। আপনার রিডিং, দৈনিক সারাংশ আর আপনি যা লেখেন তা এই ফোনে জমা রাখে। অ্যাপের ইন্টারনেট অনুমতি নেই। backup চালু করলে Android জমানো ডেটা আপনার নিজের Google account-এ কপি করে, আর আপনি নিজেও backup ফাইল সেভ করতে পারেন। অ্যাপটি কোনো রোগ নির্ণয় করে না।</string>
     <string name="data_check">ডেটা যাচাই</string>
     <string name="back">ফিরে যান</string>
     <string name="copy_report">রিপোর্ট কপি</string>
     <string name="copied">কপি হয়েছে। যেখানে মেলাতে চান সেখানে পেস্ট করুন।</string>
-    <string name="check_note">Health Connect যা দেয় হুবহু তা-ই। Kstyle-এর সাথে মিলিয়ে দেখুন।</string>
+    <string name="check_note">Health Connect যা দেয় হুবহু তাই। Kstyle-এর সাথে মিলিয়ে দেখুন। কপি করা রিপোর্টে আপনার স্বাস্থ্য ডেটা থাকে।</string>
     <string name="check_failed">এই দিনের ডেটা পড়া যায়নি।</string>
     <string name="not_allowed">অনুমতি নেই</string>
     <string name="no_data">ডেটা নেই</string>
