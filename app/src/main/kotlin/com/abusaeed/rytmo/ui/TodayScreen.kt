@@ -245,9 +245,9 @@ fun TodayScreen(
 @Composable
 fun recoveryWord(recovery: Recovery): Pair<String, Color> = when (recovery) {
     is Recovery.Ready -> when (recovery.band) {
-        Band.GOOD -> tr("Recovery · good", "রিকভারি · ভালো") to Palette.Mint
-        Band.MODERATE -> tr("Recovery · fair", "রিকভারি · মাঝারি") to Palette.Amber
-        Band.LOW -> tr("Recovery · low", "রিকভারি · কম") to Palette.Coral
+        Band.GOOD -> tr("Good", "ভালো") to Palette.Mint
+        Band.MODERATE -> tr("Fair", "মাঝারি") to Palette.Amber
+        Band.LOW -> tr("Low", "কম") to Palette.Coral
     }
     is Recovery.Calibrating -> tr("Learning you", "শিখছি") to Palette.Amber
     is Recovery.Missing -> tr("No score", "স্কোর নেই") to Palette.Muted

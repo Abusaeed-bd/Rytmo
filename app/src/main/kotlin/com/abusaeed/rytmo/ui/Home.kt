@@ -253,15 +253,15 @@ fun ScoreRing(fraction: Float, centre: String, label: String, word: String, colo
             val density = LocalDensity.current
             fun fixed(size: Dp): TextUnit = with(density) { size.toSp() }
             Column(Modifier.fillMaxWidth().padding(top = 62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label.uppercase(), color = Palette.Muted, fontSize = fixed(11.dp), fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                Text(label.uppercase(), color = Palette.Muted, fontSize = fixed(11.dp), lineHeight = fixed(16.dp), fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                 Text(centre, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = fixed(100.dp), lineHeight = fixed(112.dp))
                 Text(
                     word,
                     Modifier.clip(CircleShape).background(color.copy(alpha = 0.16f)).padding(horizontal = 16.dp, vertical = 4.dp),
-                    color = color, fontSize = fixed(14.dp), fontWeight = FontWeight.Bold,
+                    color = color, fontSize = fixed(14.dp), lineHeight = fixed(20.dp), fontWeight = FontWeight.Bold,
                 )
+                PulseLine(Palette.Mint, Modifier.padding(top = 6.dp).size(132.dp, 34.dp))
             }
-            PulseLine(Palette.Mint, Modifier.padding(start = 84.dp, top = 232.dp).size(132.dp, 34.dp))
         }
     }
 }
@@ -370,12 +370,13 @@ private fun Tab.glyph() = when (this) {
 /** The bar floats above the page; the chosen tab stretches to show its name. */
 @Composable
 fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp, top = 4.dp)) {
+    val fade = Brush.verticalGradient(listOf(Palette.Bg.copy(alpha = 0f), Palette.Bg.copy(alpha = 0.95f)))
+    BoxWithConstraints(Modifier.fillMaxWidth().background(fade).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp, top = 4.dp)) {
         val item = 48.dp
         val wide = min(136.dp, maxWidth - 16.dp - item * (Tab.entries.size - 1))
         val shape = RoundedCornerShape(34.dp)
         Row(
-            Modifier.fillMaxWidth().clip(shape).background(Palette.Elevated.copy(alpha = 0.96f)).border(1.dp, Palette.Line, shape).padding(8.dp),
+            Modifier.fillMaxWidth().clip(shape).background(Palette.Elevated).border(1.dp, Palette.Line, shape).padding(8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
