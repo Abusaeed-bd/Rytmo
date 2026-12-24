@@ -8,7 +8,6 @@ import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
-import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -28,7 +27,6 @@ class HealthSource(private val context: Context) {
     private val dataPermissions: Set<String> = setOf(
         HealthPermission.getReadPermission(HeartRateRecord::class),
         HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class),
-        HealthPermission.getReadPermission(RestingHeartRateRecord::class),
         HealthPermission.getReadPermission(OxygenSaturationRecord::class),
         HealthPermission.getReadPermission(SleepSessionRecord::class),
         HealthPermission.getReadPermission(StepsRecord::class),
@@ -54,9 +52,7 @@ class HealthSource(private val context: Context) {
         hrv = readIfGranted(granted, HeartRateVariabilityRmssdRecord::class, from, to).map {
             Sample(it.time, it.heartRateVariabilityMillis, it.metadata.dataOrigin.packageName)
         },
-        restingHr = readIfGranted(granted, RestingHeartRateRecord::class, from, to).map {
-            Sample(it.time, it.beatsPerMinute.toDouble(), it.metadata.dataOrigin.packageName)
-        },
+        heartRate = heartRate(granted, from, to),
         spo2 = readIfGranted(granted, OxygenSaturationRecord::class, from, to).map {
             Sample(it.time, it.percentage.value, it.metadata.dataOrigin.packageName)
         },
@@ -76,7 +72,7 @@ class HealthSource(private val context: Context) {
         },
     )
 
-    suspend fun heartRate(granted: Set<String>, from: Instant, to: Instant): List<Sample> =
+    private suspend fun heartRate(granted: Set<String>, from: Instant, to: Instant): List<Sample> =
         readIfGranted(granted, HeartRateRecord::class, from, to).flatMap { record ->
             record.samples.map {
                 Sample(it.time, it.beatsPerMinute.toDouble(), record.metadata.dataOrigin.packageName)

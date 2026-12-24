@@ -8,7 +8,7 @@
     <string name="sync_failed">ডেটা পড়া যায়নি। আগে জমা থাকা ডেটা দেখানো হচ্ছে।</string>
     <string name="unavailable">এই ফোনে Health Connect নেই, অথবা আপডেট দরকার।</string>
     <string name="permission_title">Health Connect-এর অনুমতি দিন</string>
-    <string name="permission_body">Rytmo আপনার হার্ট রেট, HRV, Resting HR, SpO₂, ঘুম, পদক্ষেপ ও অ্যাক্টিভ ক্যালরি পড়ে। শুধু পড়ে, আর ডেটা এই ফোনেই থাকে।</string>
+    <string name="permission_body">Rytmo আপনার হার্ট রেট, HRV, SpO₂, ঘুম, পদক্ষেপ ও অ্যাক্টিভ ক্যালরি পড়ে। শুধু পড়ে, আর ডেটা এই ফোনেই থাকে।</string>
     <string name="permission_button">অনুমতি দিন</string>
     <string name="partial_permission">কিছু ডেটার অনুমতি দেওয়া নেই, তাই সেগুলো “ডেটা নেই” দেখাবে।</string>
     <string name="open_health_connect">Health Connect খুলুন</string>
@@ -17,7 +17,7 @@
     <string name="moderate">মাঝারি</string>
     <string name="low">কম</string>
     <string name="calibrating">শেখা চলছে</string>
-    <string name="calibrating_note">%1$s রাতের HRV ও Resting HR পেলে স্কোর আসবে। যে রিডিং আছে তা নিচে দেখা যাচ্ছে।</string>
+    <string name="calibrating_note">%1$s রাতের HRV ও ঘুমের হার্ট রেট পেলে স্কোর আসবে। যে রিডিং আছে তা নিচে দেখা যাচ্ছে।</string>
     <string name="no_score">স্কোর নেই</string>
     <string name="missing_note">আজকের এই ডেটা নেই: %1$s। Kstyle খুলে ব্যান্ড sync করুন।</string>
     <string name="missing">ডেটা নেই</string>
@@ -26,7 +26,11 @@
     <string name="how_calculated">হিসাবটা কীভাবে হলো?</string>
     <string name="formula_note">এটা খসড়া সূত্র, আপনার ডেটা দিয়ে ঠিক করা হবে। এটা চিকিৎসার মাপ নয়।</string>
     <string name="sleep">ঘুম</string>
-    <string name="resting_hr">Resting HR</string>
+    <string name="sleep_hr">ঘুমের হার্ট রেট</string>
+    <string name="hrv_sleep">ঘুমের HRV</string>
+    <string name="from_source">উৎস: %1$s</string>
+    <string name="phone">ফোন</string>
+    <string name="hours">%1$sঘ</string>
     <string name="heart_rate">হার্ট রেট</string>
     <string name="heart_rate_at">হার্ট রেট · %1$s</string>
     <string name="asleep">আসল ঘুম</string>

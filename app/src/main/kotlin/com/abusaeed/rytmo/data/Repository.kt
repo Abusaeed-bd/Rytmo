@@ -26,9 +26,9 @@ class Repository(private val health: HealthSource, private val dao: DayDao) {
         val days = Summarizer.summarize(raw, zone, first, today)
         dao.replaceFrom(first.toString(), days.map { it.toEntity() })
 
+        val midnight = today.atStartOfDay(zone).toInstant()
         val heartRate = Sources.preferred(
-            health.heartRate(granted, today.atStartOfDay(zone).toInstant(), now)
-                .filter { it.value in 25.0..250.0 },
+            raw.heartRate.filter { !it.time.isBefore(midnight) && it.value in 25.0..250.0 },
         ).sortedBy { it.time }
 
         return SyncResult(stored(), heartRate)

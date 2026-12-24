@@ -145,7 +145,7 @@ private fun Dashboard(state: HomeState, openHealthConnect: () -> Unit, refresh: 
             value = latest?.value?.roundToInt()?.toString(),
             unit = "bpm",
         )
-        Tile("HRV", day?.hrvMs?.roundToInt()?.toString(), "ms") {
+        Tile(stringResource(R.string.hrv_sleep), day?.hrvMs?.roundToInt()?.toString(), "ms") {
             Sparkline(recent.mapNotNull { it.hrvMs }, Palette.Mint)
         }
     }
@@ -156,11 +156,12 @@ private fun Dashboard(state: HomeState, openHealthConnect: () -> Unit, refresh: 
         }
         Tile(stringResource(R.string.steps), day?.steps?.toString()) {
             day?.steps?.let { Bar(it / 10_000f, Palette.Amber) }
+            day?.stepsSource?.let { Muted(stringResource(R.string.from_source, sourceName(it))) }
         }
     }
     TileRow {
         Tile(stringResource(R.string.spo2_sleep), day?.spo2?.roundToInt()?.toString(), "%")
-        Tile(stringResource(R.string.resting_hr), day?.restingHr?.roundToInt()?.toString(), "bpm")
+        Tile(stringResource(R.string.sleep_hr), day?.sleepHr?.roundToInt()?.toString(), "bpm")
     }
 
     Panel {
@@ -209,7 +210,7 @@ private fun RecoveryPanel(recovery: Recovery) {
                     val names = recovery.inputs.map {
                         when (it) {
                             Input.HRV -> "HRV"
-                            Input.RESTING_HR -> stringResource(R.string.resting_hr)
+                            Input.SLEEP_HR -> stringResource(R.string.sleep_hr)
                             Input.SLEEP -> stringResource(R.string.sleep)
                         }
                     }
@@ -224,8 +225,8 @@ private fun RecoveryPanel(recovery: Recovery) {
         if (recovery is Recovery.Ready) {
             Part("HRV ${recovery.hrvMs.roundToInt()} ms", usual(recovery.hrvBaseline.mean.roundToInt().toString()), recovery.hrvPart)
             Part(
-                "${stringResource(R.string.resting_hr)} ${recovery.restingHr.roundToInt()} bpm",
-                usual(recovery.restingBaseline.mean.roundToInt().toString()), recovery.restingPart,
+                "${stringResource(R.string.sleep_hr)} ${recovery.sleepHr.roundToInt()} bpm",
+                usual(recovery.sleepHrBaseline.mean.roundToInt().toString()), recovery.sleepHrPart,
             )
             Part(
                 "${stringResource(R.string.sleep)} ${duration(recovery.asleepMin)}",
@@ -234,7 +235,7 @@ private fun RecoveryPanel(recovery: Recovery) {
             TextButton(onClick = { showFormula = !showFormula }) { Text(stringResource(R.string.how_calculated)) }
             if (showFormula) {
                 Muted(
-                    "40% HRV (${recovery.hrvPart}) + 30% ${stringResource(R.string.resting_hr)} (${recovery.restingPart}) + " +
+                    "40% HRV (${recovery.hrvPart}) + 30% ${stringResource(R.string.sleep_hr)} (${recovery.sleepHrPart}) + " +
                         "30% ${stringResource(R.string.sleep)} (${recovery.sleepPart}) = ${recovery.score}",
                 )
                 Muted(stringResource(R.string.formula_note))
@@ -291,17 +292,21 @@ private fun RowScope.Tile(
 @Composable
 private fun SourceNote(day: DaySummary?) {
     val source = day?.sleepSource ?: return
-    val name = when (source) {
-        Sources.KSTYLE -> "Kstyle OS"
-        Sources.GOOGLE_FIT -> "Google Fit"
-        else -> source
-    }
-    Muted(stringResource(R.string.sleep_source, name))
+    Muted(stringResource(R.string.sleep_source, sourceName(source)))
+}
+
+@Composable
+private fun sourceName(source: String): String = when (source) {
+    Sources.KSTYLE -> "Kstyle OS"
+    Sources.GOOGLE_FIT -> "Google Fit"
+    "android" -> stringResource(R.string.phone)
+    else -> source
 }
 
 @Composable
 private fun duration(minutes: Int): String =
-    stringResource(R.string.duration, (minutes / 60).toString(), (minutes % 60).toString())
+    if (minutes % 60 == 0) stringResource(R.string.hours, (minutes / 60).toString())
+    else stringResource(R.string.duration, (minutes / 60).toString(), (minutes % 60).toString())
 
 private val CLOCK = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 

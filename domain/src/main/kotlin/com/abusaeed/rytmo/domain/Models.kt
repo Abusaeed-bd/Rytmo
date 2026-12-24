@@ -21,8 +21,8 @@ data class SleepSession(
 
 /** Raw records as read from Health Connect. */
 data class RawData(
+    val heartRate: List<Sample> = emptyList(),
     val hrv: List<Sample> = emptyList(),
-    val restingHr: List<Sample> = emptyList(),
     val spo2: List<Sample> = emptyList(),
     val steps: List<Sample> = emptyList(),
     val activeKcal: List<Sample> = emptyList(),
@@ -41,13 +41,14 @@ data class DaySummary(
     val bedTime: Instant? = null,
     val wakeTime: Instant? = null,
     val hrvMs: Double? = null,
-    val restingHr: Double? = null,
+    val sleepHr: Double? = null,
     val spo2: Double? = null,
     val steps: Long? = null,
     val activeKcal: Double? = null,
     val sleepSource: String? = null,
+    val stepsSource: String? = null,
 ) {
     val isEmpty: Boolean
-        get() = asleepMin == null && hrvMs == null && restingHr == null &&
+        get() = asleepMin == null && hrvMs == null && sleepHr == null &&
             spo2 == null && steps == null && activeKcal == null
 }

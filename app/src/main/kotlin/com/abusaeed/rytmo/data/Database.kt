@@ -27,23 +27,24 @@ data class DayEntity(
     val bedTime: Long?,
     val wakeTime: Long?,
     val hrvMs: Double?,
-    val restingHr: Double?,
+    val sleepHr: Double?,
     val spo2: Double?,
     val steps: Long?,
     val activeKcal: Double?,
     val sleepSource: String?,
+    val stepsSource: String?,
 )
 
 fun DaySummary.toEntity() = DayEntity(
     date.toString(), asleepMin, inBedMin, awakeMin, deepMin, remMin, lightMin,
-    bedTime?.toEpochMilli(), wakeTime?.toEpochMilli(), hrvMs, restingHr, spo2, steps,
-    activeKcal, sleepSource,
+    bedTime?.toEpochMilli(), wakeTime?.toEpochMilli(), hrvMs, sleepHr, spo2, steps,
+    activeKcal, sleepSource, stepsSource,
 )
 
 fun DayEntity.toDomain() = DaySummary(
     LocalDate.parse(date), asleepMin, inBedMin, awakeMin, deepMin, remMin, lightMin,
-    bedTime?.let(Instant::ofEpochMilli), wakeTime?.let(Instant::ofEpochMilli), hrvMs, restingHr,
-    spo2, steps, activeKcal, sleepSource,
+    bedTime?.let(Instant::ofEpochMilli), wakeTime?.let(Instant::ofEpochMilli), hrvMs, sleepHr,
+    spo2, steps, activeKcal, sleepSource, stepsSource,
 )
 
 @Dao
@@ -64,7 +65,7 @@ interface DayDao {
     }
 }
 
-@Database(entities = [DayEntity::class], version = 1, exportSchema = false)
+@Database(entities = [DayEntity::class], version = 2, exportSchema = false)
 abstract class RytmoDatabase : RoomDatabase() {
     abstract fun days(): DayDao
 
@@ -73,6 +74,8 @@ abstract class RytmoDatabase : RoomDatabase() {
 
         fun get(context: Context): RytmoDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, RytmoDatabase::class.java, "rytmo.db")
+                // Everything here can be read again from Health Connect.
+                .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
                 .also { instance = it }
         }

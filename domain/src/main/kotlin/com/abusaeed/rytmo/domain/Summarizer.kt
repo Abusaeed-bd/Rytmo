@@ -12,14 +12,17 @@ object Summarizer {
     private val NIGHT_FROM: LocalTime = LocalTime.of(18, 0)
     private val NIGHT_UNTIL: LocalTime = LocalTime.NOON
 
+    // Fewer readings than this cannot describe a whole night.
+    const val MIN_HEART_RATE_READINGS = 20
+
     private val ASLEEP = setOf(StageType.LIGHT, StageType.DEEP, StageType.REM, StageType.ASLEEP)
 
     fun summarize(raw: RawData, zone: ZoneId, from: LocalDate, to: LocalDate): List<DaySummary> {
         fun dateOf(sample: Sample) = sample.time.atZone(zone).toLocalDate()
 
-        val restingByDay = raw.restingHr.filter { it.value in 25.0..150.0 }.groupBy(::dateOf)
         val stepsByDay = raw.steps.filter { it.value >= 0 }.groupBy(::dateOf)
         val kcalByDay = raw.activeKcal.filter { it.value >= 0 }.groupBy(::dateOf)
+        val heartRate = raw.heartRate.filter { it.value in 25.0..250.0 }.sortedBy { it.time }
         val hrv = raw.hrv.filter { it.value > 0 }.sortedBy { it.time }
         val spo2 = raw.spo2.filter { it.value in 50.0..100.0 }.sortedBy { it.time }
 
@@ -39,13 +42,17 @@ object Summarizer {
                     samples.filter { s -> inBed.any { !s.time.isBefore(it.start) && !s.time.isAfter(it.end) } },
                 )
 
+                val steps = Sources.preferredTotal(stepsByDay[date].orEmpty())
+
                 val base = DaySummary(
                     date = date,
                     hrvMs = duringSleep(hrv).map { it.value }.averageOrNull(),
-                    restingHr = Sources.preferred(restingByDay[date].orEmpty()).map { it.value }.medianOrNull(),
+                    sleepHr = duringSleep(heartRate)
+                        .takeIf { it.size >= MIN_HEART_RATE_READINGS }
+                        ?.map { it.value }?.medianOrNull(),
                     spo2 = duringSleep(spo2).map { it.value }.averageOrNull(),
-                    steps = Sources.preferredTotal(stepsByDay[date].orEmpty())
-                        .takeIf { it.isNotEmpty() }?.sumOf { it.value }?.toLong(),
+                    steps = steps.takeIf { it.isNotEmpty() }?.sumOf { it.value }?.toLong(),
+                    stepsSource = steps.firstOrNull()?.source,
                     activeKcal = Sources.preferredTotal(kcalByDay[date].orEmpty())
                         .takeIf { it.isNotEmpty() }?.sumOf { it.value },
                 )

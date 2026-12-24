@@ -20,20 +20,20 @@ class DomainTest {
         Sample(at(time), value, source)
 
     private fun history(n: Int): List<DaySummary> {
-        // Mean 50 / sd 5 for HRV and mean 60 / sd 3 for resting HR when n = 14.
+        // Mean 50 / sd 5 for HRV and mean 60 / sd 3 for sleeping HR when n = 14.
         val k = sqrt(13.0 / 14.0)
         return (1..n).map { i ->
             val sign = if (i % 2 == 0) 1 else -1
-            DaySummary(today.minusDays(i.toLong()), hrvMs = 50 + sign * 5 * k, restingHr = 60 + sign * 3 * k)
+            DaySummary(today.minusDays(i.toLong()), hrvMs = 50 + sign * 5 * k, sleepHr = 60 + sign * 3 * k)
         }
     }
 
     @Test
     fun scoreMatchesTheDocumentedFormula() {
-        val days = history(14) + DaySummary(today, asleepMin = 428, hrvMs = 54.0, restingHr = 58.0)
+        val days = history(14) + DaySummary(today, asleepMin = 428, hrvMs = 54.0, sleepHr = 58.0)
         val result = RecoveryScore.compute(today, days) as Recovery.Ready
         assertEquals(70, result.hrvPart)
-        assertEquals(67, result.restingPart)
+        assertEquals(67, result.sleepHrPart)
         assertEquals(89, result.sleepPart)
         assertEquals(75, result.score)
         assertEquals(Band.GOOD, result.band)
@@ -47,7 +47,7 @@ class DomainTest {
 
     @Test
     fun missingInputGivesNoScore() {
-        val days = history(14) + DaySummary(today, asleepMin = 400, restingHr = 58.0)
+        val days = history(14) + DaySummary(today, asleepMin = 400, sleepHr = 58.0)
         assertEquals(Recovery.Missing(setOf(Input.HRV)), RecoveryScore.compute(today, days))
     }
 
@@ -111,5 +111,25 @@ class DomainTest {
     @Test
     fun dayWithoutDataIsNotCreated() {
         assertTrue(Summarizer.summarize(RawData(), zone, today.minusDays(3), today).isEmpty())
+    }
+
+    @Test
+    fun sleepingHeartRateIgnoresDaytimeReadings() {
+        val night = (0 until 30).map { sample("2026-12-24T01:%02d".format(it), if (it < 15) 60.0 else 64.0) }
+        val daytime = (0 until 50).map { sample("2026-12-24T14:%02d".format(it), 100.0) }
+        val raw = RawData(
+            heartRate = night + daytime,
+            sleep = listOf(SleepSession(at("2026-12-23T23:00"), at("2026-12-24T06:00"), emptyList(), Sources.KSTYLE)),
+        )
+        assertEquals(62.0, Summarizer.summarize(raw, zone, today, today).single().sleepHr!!, 0.001)
+    }
+
+    @Test
+    fun aFewReadingsAreNotEnoughForSleepingHeartRate() {
+        val raw = RawData(
+            heartRate = (0 until 5).map { sample("2026-12-24T01:0$it", 60.0) },
+            sleep = listOf(SleepSession(at("2026-12-23T23:00"), at("2026-12-24T06:00"), emptyList(), Sources.KSTYLE)),
+        )
+        assertNull(Summarizer.summarize(raw, zone, today, today).single().sleepHr)
     }
 }
