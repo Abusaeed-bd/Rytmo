@@ -48,6 +48,7 @@ enum class Tab(val icon: Int, val en: String, val bn: String) {
     SLEEP(R.drawable.ic_tab_sleep, "Sleep", "ঘুম"),
     BODY(R.drawable.ic_tab_body, "Body", "শরীর"),
     ACTIVITY(R.drawable.ic_tab_activity, "Activity", "অ্যাক্টিভিটি"),
+    INSIGHTS(R.drawable.ic_tab_insights, "Insights", "বিশ্লেষণ"),
 }
 
 private enum class Page { TABS, SETTINGS, CHECK }
@@ -56,6 +57,7 @@ private enum class Page { TABS, SETTINGS, CHECK }
 fun RytmoApp(viewModel: HomeViewModel, onToggleLanguage: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val notes by viewModel.notes.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var page by rememberSaveable { mutableStateOf(Page.TABS) }
     val context = LocalContext.current
@@ -155,6 +157,7 @@ fun RytmoApp(viewModel: HomeViewModel, onToggleLanguage: () -> Unit) {
                                 Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
                                 Tab.BODY -> BodyScreen(state)
                                 Tab.ACTIVITY -> ActivityScreen(state, profile) { page = Page.SETTINGS }
+                                Tab.INSIGHTS -> InsightsScreen(state, profile, notes, viewModel)
                             }
                         }
                     }

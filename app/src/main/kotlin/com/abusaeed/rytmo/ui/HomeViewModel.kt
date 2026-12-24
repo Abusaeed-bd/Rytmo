@@ -6,12 +6,15 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.abusaeed.rytmo.data.HealthSource
+import com.abusaeed.rytmo.data.JournalEntity
+import com.abusaeed.rytmo.data.LogEntity
 import com.abusaeed.rytmo.data.Repository
 import com.abusaeed.rytmo.data.RytmoDatabase
 import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.DayRaw
 import com.abusaeed.rytmo.domain.DaySummary
+import com.abusaeed.rytmo.domain.Habits
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -38,6 +41,11 @@ data class HomeState(
     val failed: Boolean = false,
 )
 
+data class Notes(
+    val journal: Map<LocalDate, Set<String>> = emptyMap(),
+    val logs: List<LogEntity> = emptyList(),
+)
+
 data class CheckState(
     val date: LocalDate = LocalDate.now(),
     val data: DayData? = null,
@@ -57,6 +65,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private var checkJob: Job? = null
 
     private val mutableProfile = MutableStateFlow(readProfile())
+
+    private val mutableNotes = MutableStateFlow(Notes())
+    val notes = mutableNotes.asStateFlow()
 
     val state = mutable.asStateFlow()
     val check = mutableCheck.asStateFlow()
@@ -92,6 +103,48 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     val requestedPermissions = health.requestedPermissions
+
+    init {
+        viewModelScope.launch { loadNotes() }
+    }
+
+    private suspend fun loadNotes() {
+        val dao = database.notes()
+        mutableNotes.value = Notes(
+            journal = dao.journal().groupBy({ LocalDate.parse(it.date) }, { it.tag }).mapValues { it.value.toSet() },
+            logs = dao.logs(),
+        )
+    }
+
+    /** "Nothing of these" and the habits exclude each other. */
+    fun toggleHabit(date: LocalDate, tag: String) {
+        viewModelScope.launch {
+            val dao = database.notes()
+            val ticked = mutableNotes.value.journal[date].orEmpty()
+            if (tag in ticked) {
+                dao.untick(date.toString(), tag)
+            } else {
+                val clashing = if (tag == Habits.NONE) ticked else ticked.filter { it == Habits.NONE }
+                clashing.forEach { dao.untick(date.toString(), it) }
+                dao.tick(JournalEntity(date.toString(), tag))
+            }
+            loadNotes()
+        }
+    }
+
+    fun addLog(type: String, value: Double, note: String = "", time: Instant = Instant.now()) {
+        viewModelScope.launch {
+            database.notes().add(LogEntity(time = time.toEpochMilli(), type = type, value = value, note = note))
+            loadNotes()
+        }
+    }
+
+    fun removeLog(id: Long) {
+        viewModelScope.launch {
+            database.notes().remove(id)
+            loadNotes()
+        }
+    }
 
     private suspend fun recentReadings(): DayRaw {
         val today = LocalDate.now()

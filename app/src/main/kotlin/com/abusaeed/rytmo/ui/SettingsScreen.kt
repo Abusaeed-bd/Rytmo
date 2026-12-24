@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,6 +54,10 @@ fun SettingsScreen(
             OutlinedButton(onClick = { saveProfile(profile.copy(sleepNeedMin = (profile.sleepNeedMin - 15).coerceAtLeast(360))) }) { Text("−") }
             Text("  ${hm(profile.sleepNeedMin)}  ")
             OutlinedButton(onClick = { saveProfile(profile.copy(sleepNeedMin = (profile.sleepNeedMin + 15).coerceAtMost(600))) }) { Text("+") }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Track menstrual cycle", "মাসিক চক্র হিসাব রাখা"), Modifier.weight(1f))
+            Switch(checked = profile.trackCycle, onCheckedChange = { saveProfile(profile.copy(trackCycle = it)) })
         }
     }
 
