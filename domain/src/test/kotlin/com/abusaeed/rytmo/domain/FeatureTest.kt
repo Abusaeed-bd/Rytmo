@@ -18,21 +18,49 @@ class FeatureTest {
     @Test
     fun loadGrowsWithTimeInZonesAndStaysBelowTheScale() {
         val max = Load.maxHeartRate(30)!!
-        assertEquals(187.0, max, 0.001)
-        assertEquals(0.0, Load.compute(listOf(hr(0, 70), hr(3, 70)), max)!!.load, 0.001)
-        val hour = Load.compute((0..60).map { hr(it, 140) }, max)!!
+        // Hours of sitting and light movement earn nothing.
+        assertEquals(0.0, Load.compute((0..300).map { hr(it, 95) }, max, 69.0)!!.load, 0.001)
+        val hour = Load.compute((0..60).map { hr(it, 140) }, max, 60.0)!!
         assertEquals(61, hour.zoneMinutes[2])
-        assertTrue(hour.load > 9 && hour.load < 16)
-        assertTrue(Load.compute((0..1000).map { hr(it, 180) }, max)!!.load <= Load.SCALE)
+        assertTrue(hour.load > 9 && hour.load < 13)
+        assertTrue(Load.compute((0..1000).map { hr(it, 180) }, max, 60.0)!!.load <= Load.SCALE)
         assertNull(Load.maxHeartRate(0))
     }
 
     @Test
-    fun activePeriodNeedsTenMinutes() {
-        val max = 187.0
-        assertTrue(Load.activePeriods((0..8).map { hr(it, 130) }, max).isEmpty())
-        assertEquals(1, Load.activePeriods((0..12).map { hr(it, 130) }, max).size)
-        assertEquals(2, Load.activePeriods((0..12).map { hr(it, 130) } + (40..55).map { hr(it, 130) }, max).size)
+    fun raisedHeartRateNeedsTenMinutes() {
+        val max = Load.maxHeartRate(30)!!
+        assertTrue(Load.activePeriods((0..8).map { hr(it, 130) }, max, 60.0).isEmpty())
+        assertEquals(1, Load.activePeriods((0..12).map { hr(it, 130) }, max, 60.0).size)
+        assertEquals(2, Load.activePeriods((0..12).map { hr(it, 130) } + (40..55).map { hr(it, 130) }, max, 60.0).size)
+    }
+
+    @Test
+    fun restingHeartRateIsLastNightElseTheUsualOne() {
+        val days = listOf(
+            DaySummary(today.minusDays(2), sleepHr = 60.0),
+            DaySummary(today.minusDays(1), sleepHr = 70.0),
+            DaySummary(today, sleepHr = 66.0),
+        )
+        assertEquals(66.0, Load.restingHeartRate(days, today)!!, 0.0)
+        assertEquals(66.0, Load.restingHeartRate(days, today.plusDays(1))!!, 0.0)
+        assertNull(Load.restingHeartRate(emptyList(), today))
+    }
+
+    @Test
+    fun catchUpIsZeroWhenSleptEnough() {
+        assertEquals(0, SleepAnalysis.catchUp(today, listOf(DaySummary(today, asleepMin = 470)), 480))
+        assertEquals(35, SleepAnalysis.catchUp(today, listOf(DaySummary(today, asleepMin = 340)), 480))
+    }
+
+    @Test
+    fun unitsConvertBothWaysAndAgeCountsBirthdays() {
+        assertEquals(5 to 7, Units.feetInches(Units.centimetres(5, 7)))
+        assertEquals(70.0, Units.kilograms(Units.weight(70.0, WeightUnit.LB), WeightUnit.LB), 0.001)
+        assertEquals(1.0, Units.distance(1609.344, DistanceUnit.MILES), 0.001)
+        assertEquals(418.4, Units.energy(100.0, EnergyUnit.KJ), 0.001)
+        assertEquals(29, Units.age(LocalDate.of(1996, 12, 25), LocalDate.of(2026, 12, 24)))
+        assertEquals(30, Units.age(LocalDate.of(1996, 12, 24), LocalDate.of(2026, 12, 24)))
     }
 
     @Test

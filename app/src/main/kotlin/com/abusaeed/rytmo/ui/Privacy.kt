@@ -6,11 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -57,30 +54,34 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
         if (it != null) viewModel.importFrom(it)
     }
 
-    Panel {
-        Heading(tr("Backup", "Backup"))
-        Toggle(tr("Back up to my Google account", "আমার Google account-এ backup"), privacy.cloudBackup, viewModel::setCloudBackup)
+    Section(tr("Backup", "Backup")) {
+        SwitchRow(
+            tr("Back up to my Google account", "আমার Google account-এ backup"),
+            privacy.cloudBackup,
+            viewModel::setCloudBackup,
+            sub = if (privacy.lastBackup == 0L) {
+                tr("No automatic backup taken yet", "এখনো কোনো স্বয়ংক্রিয় backup হয়নি")
+            } else {
+                val at = Instant.ofEpochMilli(privacy.lastBackup)
+                val date = at.atZone(ZoneId.systemDefault()).toLocalDate()
+                tr("Last: $date ${clock(at)}", "শেষ: $date ${clock(at)}")
+            },
+        )
         Muted(
             tr(
                 "Android does this about once a day when the phone is charging on Wi-Fi, if Google backup is on in the phone’s settings. Switching it off stops new copies only.",
                 "ফোন Wi-Fi-তে চার্জে থাকলে Android দিনে একবারের মতো এটা করে, যদি ফোনের সেটিংসে Google backup চালু থাকে। বন্ধ করলে শুধু নতুন কপি যাওয়া থামে।",
             ),
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
         )
-        Muted(
-            if (privacy.lastBackup == 0L) {
-                tr("No automatic backup taken yet.", "এখনো কোনো স্বয়ংক্রিয় backup হয়নি।")
-            } else {
-                val at = Instant.ofEpochMilli(privacy.lastBackup)
-                val date = at.atZone(ZoneId.systemDefault()).toLocalDate()
-                tr("Last automatic backup: $date ${clock(at)}", "শেষ স্বয়ংক্রিয় backup: $date ${clock(at)}")
-            },
+        Divide()
+        SettingRow(
+            tr("Save a backup file", "Backup ফাইল সেভ করুন"),
+            sub = tr("To Drive or the phone", "Drive বা ফোনে"),
+            onClick = { save.launch("rytmo-backup-${LocalDate.now()}.gz") },
         )
-        OutlinedButton(onClick = { save.launch("rytmo-backup-${LocalDate.now()}.gz") }, Modifier.fillMaxWidth()) {
-            Text(tr("Save a backup file (Drive or phone)", "Backup ফাইল সেভ করুন (Drive বা ফোনে)"))
-        }
-        OutlinedButton(onClick = { restore.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) {
-            Text(tr("Restore from a file", "ফাইল থেকে ফিরিয়ে আনুন"))
-        }
+        Divide()
+        SettingRow(tr("Restore from a file", "ফাইল থেকে ফিরিয়ে আনুন"), onClick = { restore.launch(arrayOf("*/*")) })
         result?.let {
             Text(
                 when (it) {
@@ -88,19 +89,22 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
                     FileResult.RESTORED -> tr("Restored.", "ফিরিয়ে আনা হয়েছে।")
                     FileResult.FAILED -> tr("That did not work. Check the file and try again.", "হয়নি। ফাইলটা দেখে আবার চেষ্টা করুন।")
                 },
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 color = if (it == FileResult.FAILED) Palette.Amber else Palette.Mint,
             )
         }
     }
 
-    Panel {
-        Heading(tr("Privacy", "গোপনীয়তা"))
-        Toggle(tr("Lock the app", "অ্যাপ লক"), privacy.appLock && secure, viewModel::setAppLock, enabled = secure)
-        if (!secure) Muted(tr("Set a screen lock on the phone first.", "আগে ফোনে screen lock দিন।"))
-        Toggle(tr("Block screenshots and previews", "screenshot ও preview আটকান"), privacy.hideScreen, viewModel::setHideScreen)
-        OutlinedButton(onClick = { deleting = true }, Modifier.fillMaxWidth()) {
-            Text(tr("Delete all Rytmo data", "Rytmo-র সব ডেটা মুছুন"), color = Palette.Coral)
-        }
+    Section(tr("Privacy", "গোপনীয়তা")) {
+        SwitchRow(
+            tr("Lock the app", "অ্যাপ লক"), privacy.appLock && secure, viewModel::setAppLock,
+            sub = if (secure) null else tr("Set a screen lock on the phone first", "আগে ফোনে screen lock দিন"),
+            enabled = secure,
+        )
+        Divide()
+        SwitchRow(tr("Block screenshots and previews", "screenshot ও preview আটকান"), privacy.hideScreen, viewModel::setHideScreen)
+        Divide()
+        SettingRow(tr("Delete all Rytmo data", "Rytmo-র সব ডেটা মুছুন"), color = Palette.Coral, onClick = { deleting = true })
     }
 
     if (deleting) {
@@ -125,13 +129,5 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
             },
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Cancel", "বাতিল")) } },
         )
-    }
-}
-
-@Composable
-private fun Toggle(label: String, on: Boolean, change: (Boolean) -> Unit, enabled: Boolean = true) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        Switch(checked = on, onCheckedChange = change, enabled = enabled)
     }
 }

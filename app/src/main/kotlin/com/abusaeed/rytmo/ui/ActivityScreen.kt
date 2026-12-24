@@ -20,42 +20,53 @@ import com.abusaeed.rytmo.domain.DataType
 import com.abusaeed.rytmo.domain.Load
 import com.abusaeed.rytmo.domain.Sample
 import com.abusaeed.rytmo.domain.Sources
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
 @Composable
-fun ActivityScreen(state: HomeState, profile: Profile, openSettings: () -> Unit) {
+fun ActivityScreen(state: HomeState, profile: Profile, openProfile: () -> Unit) {
     val zone = ZoneId.systemDefault()
     fun readings(type: DataType) = state.today?.readings?.get(type).orEmpty()
     val heart = Sources.preferred(readings(DataType.HEART_RATE))
     val max = Load.maxHeartRate(profile.age)
+    val rest = Load.restingHeartRate(state.days, LocalDate.now())
+    val prefs = LocalPrefs.current
 
     Title(tr("Activity", "অ্যাক্টিভিটি"))
 
     Panel {
         Heading(tr("Load, 0–21 (draft)", "লোড, ০–২১ (খসড়া)"))
-        val result = max?.let { Load.compute(heart, it) }
+        val result = if (max != null && rest != null) Load.compute(heart, max, rest) else null
         if (max == null) {
             Muted(tr("Heart rate zones depend on your age.", "হার্ট রেট জোন বয়সের ওপর নির্ভর করে।"))
-            Button(onClick = openSettings) { Text(tr("Add your age", "বয়স দিন")) }
+            Button(onClick = openProfile) { Text(tr("Add your date of birth", "জন্ম তারিখ দিন")) }
+        } else if (rest == null) {
+            Muted(tr("Needs one night of sleep with the band first.", "আগে ব্যান্ড পরে এক রাত ঘুমাতে হবে।"))
         } else if (result == null) {
             Muted(tr("No heart rate readings today.", "আজ হার্ট রেটের রিডিং নেই।"))
         } else {
             Text(decimal(result.load), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Palette.Coral)
             Bar((result.load / Load.SCALE).toFloat(), Palette.Coral)
             (5 downTo 1).forEach { zoneNumber ->
-                val low = (max * (0.4 + zoneNumber * 0.1)).roundToInt()
+                val low = Load.lowerBound(zoneNumber, max, rest).roundToInt()
                 Line(
                     tr("Zone $zoneNumber", "জোন $zoneNumber"),
                     hm(result.zoneMinutes[zoneNumber - 1]),
                     tr("from $low bpm", "$low bpm থেকে"),
                 )
             }
+            Muted(
+                tr(
+                    "Zones start from your sleeping heart rate (${rest.roundToInt()} bpm), so sitting and light movement do not count.",
+                    "জোন আপনার ঘুমের হার্ট রেট (${rest.roundToInt()} bpm) থেকে ধরা হয়, তাই বসে থাকা বা হালকা নড়াচড়া গোনা হয় না।",
+                ),
+            )
         }
     }
 
-    if (max != null) {
-        val periods = Load.activePeriods(heart, max)
+    if (max != null && rest != null) {
+        val periods = Load.activePeriods(heart, max, rest)
         Panel {
             Heading(tr("Raised heart rate", "হার্ট রেট বেশি ছিল"))
             if (periods.isEmpty()) Muted(tr("No stretch of 10 minutes or more today.", "আজ ১০ মিনিট বা বেশি এমন সময় নেই।"))
@@ -70,7 +81,7 @@ fun ActivityScreen(state: HomeState, profile: Profile, openSettings: () -> Unit)
         }
     }
 
-    Steps(readings(DataType.STEPS), zone)
+    Steps(readings(DataType.STEPS), zone, profile.stepGoal)
 
     Panel {
         Heading(tr("Today", "আজ"))
@@ -81,19 +92,19 @@ fun ActivityScreen(state: HomeState, profile: Profile, openSettings: () -> Unit)
         val distance = Sources.preferredTotal(readings(DataType.DISTANCE))
         Line(
             tr("Active calories", "অ্যাক্টিভ ক্যালরি"),
-            if (kcal.isEmpty()) "—" else "${kcal.sumOf { it.value }.roundToInt()} kcal",
+            if (kcal.isEmpty()) "—" else energyText(kcal.sumOf { it.value }, prefs.energyUnit),
             kcal.firstOrNull()?.let { appName(it.source) },
         )
         Line(
             tr("Distance", "দূরত্ব"),
-            if (distance.isEmpty()) "—" else "${decimal(distance.sumOf { it.value } / 1000)} km",
+            if (distance.isEmpty()) "—" else distanceText(distance.sumOf { it.value }, prefs.distanceUnit),
             distance.firstOrNull()?.let { appName(it.source) },
         )
     }
 }
 
 @Composable
-private fun Steps(samples: List<Sample>, zone: ZoneId) {
+private fun Steps(samples: List<Sample>, zone: ZoneId, goal: Int) {
     val bySource = samples.groupBy { it.source }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     Panel {
@@ -106,7 +117,8 @@ private fun Steps(samples: List<Sample>, zone: ZoneId) {
         val list = bySource.getValue(source)
         val total = list.sumOf { it.value }.toLong()
         Text(number(total), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Palette.Amber)
-        Bar(total / 8000f, Palette.Amber)
+        Bar(total / goal.toFloat(), Palette.Amber)
+        Muted(tr("Goal ${number(goal.toLong())}", "লক্ষ্য ${number(goal.toLong())}"))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             bySource.forEach { (name, records) ->
                 FilterChip(

@@ -84,7 +84,7 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
         }
     }
 
-    Tonight(profile, saveProfile)
+    Tonight(profile, SleepAnalysis.catchUp(LocalDate.now(), state.days, profile.sleepNeedMin), saveProfile)
 }
 
 @Composable
@@ -100,7 +100,7 @@ private fun Stage(name: String, day: DaySummary, history: List<DaySummary>, pick
 }
 
 @Composable
-private fun Tonight(profile: Profile, saveProfile: (Profile) -> Unit) {
+private fun Tonight(profile: Profile, catchUp: Int, saveProfile: (Profile) -> Unit) {
     val context = LocalContext.current
     Panel {
         Heading(tr("Tonight", "আজ রাতে"))
@@ -116,7 +116,17 @@ private fun Tonight(profile: Profile, saveProfile: (Profile) -> Unit) {
                 ).show()
             }) { Text(clock(profile.wakeAt)) }
         }
-        Line(tr("Wind down", "প্রস্তুতি শুরু"), clock(profile.wakeAt - profile.sleepNeedMin - 45))
-        Line(tr("Be in bed by", "বিছানায় যান"), clock(profile.wakeAt - profile.sleepNeedMin), tr("for ${hm(profile.sleepNeedMin)} of sleep", "${hm(profile.sleepNeedMin)} ঘুমের জন্য"), Palette.Indigo)
+        val bed = profile.wakeAt - profile.sleepNeedMin - catchUp
+        Line(tr("Wind down", "প্রস্তুতি শুরু"), clock(bed - 45))
+        Line(
+            tr("Be in bed by", "বিছানায় যান"),
+            clock(bed),
+            if (catchUp == 0) {
+                tr("for ${hm(profile.sleepNeedMin)} of sleep", "${hm(profile.sleepNeedMin)} ঘুমের জন্য")
+            } else {
+                tr("${hm(profile.sleepNeedMin)} of sleep + $catchUp min to catch up", "${hm(profile.sleepNeedMin)} ঘুম + ঘাটতি পোষাতে $catchUp মিনিট")
+            },
+            Palette.Indigo,
+        )
     }
 }

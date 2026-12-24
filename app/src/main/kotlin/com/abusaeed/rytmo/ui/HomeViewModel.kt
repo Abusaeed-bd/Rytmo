@@ -15,12 +15,18 @@ import com.abusaeed.rytmo.data.LogEntity
 import com.abusaeed.rytmo.data.Repository
 import com.abusaeed.rytmo.data.RytmoDatabase
 import com.abusaeed.rytmo.data.Settings
+import com.abusaeed.rytmo.data.ThemeChoice
 import com.abusaeed.rytmo.domain.AdviceKind
 import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.DayRaw
 import com.abusaeed.rytmo.domain.DaySummary
+import com.abusaeed.rytmo.domain.DistanceUnit
+import com.abusaeed.rytmo.domain.EnergyUnit
+import com.abusaeed.rytmo.domain.HeightUnit
+import com.abusaeed.rytmo.domain.WeightUnit
 import com.abusaeed.rytmo.domain.Habits
 import com.abusaeed.rytmo.domain.Rating
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -36,7 +42,28 @@ import kotlinx.coroutines.withContext
 
 enum class Phase { LOADING, UNAVAILABLE, NEEDS_PERMISSION, READY }
 
-data class Profile(val age: Int, val sleepNeedMin: Int, val wakeAt: Int, val trackCycle: Boolean)
+data class Profile(
+    val name: String,
+    val birthDate: LocalDate?,
+    val age: Int,
+    val heightCm: Float,
+    val stepGoal: Int,
+    val sleepNeedMin: Int,
+    val wakeAt: Int,
+    val trackCycle: Boolean,
+    val googleName: String,
+    val googleEmail: String,
+)
+
+/** How things are shown. */
+data class Prefs(
+    val heightUnit: HeightUnit = HeightUnit.FEET,
+    val weightUnit: WeightUnit = WeightUnit.KG,
+    val distanceUnit: DistanceUnit = DistanceUnit.KM,
+    val energyUnit: EnergyUnit = EnergyUnit.KCAL,
+    val theme: ThemeChoice = ThemeChoice.DARK,
+    val weekStart: DayOfWeek = DayOfWeek.SATURDAY,
+)
 
 data class HomeState(
     val phase: Phase = Phase.LOADING,
@@ -95,17 +122,55 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val check = mutableCheck.asStateFlow()
     val profile = mutableProfile.asStateFlow()
 
-    private fun readProfile() = Profile(settings.age, settings.sleepNeedMin, settings.wakeAt, settings.trackCycle)
+    private fun readProfile() = Profile(
+        settings.name, settings.birthDate, settings.age, settings.heightCm, settings.stepGoal,
+        settings.sleepNeedMin, settings.wakeAt, settings.trackCycle, settings.googleName, settings.googleEmail,
+    )
 
     fun saveProfile(profile: Profile) {
-        val ageChanged = profile.age != settings.age
-        settings.age = profile.age
+        val ageBefore = settings.age
+        settings.name = profile.name
+        settings.birthDate = profile.birthDate
+        settings.heightCm = profile.heightCm
+        settings.stepGoal = profile.stepGoal
         settings.sleepNeedMin = profile.sleepNeedMin
         settings.wakeAt = profile.wakeAt
         settings.trackCycle = profile.trackCycle
         mutableProfile.value = readProfile()
         // Load depends on the age, so earlier days are worked out again.
-        if (ageChanged) refresh()
+        if (settings.age != ageBefore) refresh()
+    }
+
+    private fun readPrefs() = Prefs(
+        settings.heightUnit, settings.weightUnit, settings.distanceUnit,
+        settings.energyUnit, settings.theme, settings.weekStart,
+    )
+
+    private val mutablePrefs = MutableStateFlow(readPrefs())
+    val prefs = mutablePrefs.asStateFlow()
+
+    fun savePrefs(prefs: Prefs) {
+        settings.heightUnit = prefs.heightUnit
+        settings.weightUnit = prefs.weightUnit
+        settings.distanceUnit = prefs.distanceUnit
+        settings.energyUnit = prefs.energyUnit
+        settings.theme = prefs.theme
+        settings.weekStart = prefs.weekStart
+        mutablePrefs.value = prefs
+    }
+
+    fun signedIn(name: String, email: String) {
+        settings.googleName = name
+        settings.googleEmail = email
+        if (settings.name.isEmpty()) settings.name = name
+        mutableProfile.value = readProfile()
+    }
+
+    fun signOut() {
+        settings.googleName = ""
+        settings.googleEmail = ""
+        mutableProfile.value = readProfile()
+        viewModelScope.launch { googleSignOut(getApplication()) }
     }
 
     fun loadCheck(date: LocalDate) {
@@ -216,6 +281,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 FileResult.RESTORED
             }
             mutableProfile.value = readProfile()
+            mutablePrefs.value = readPrefs()
             loadNotes()
             mutable.update { it.copy(days = repository.stored(), recent = recentReadings()) }
         }
@@ -235,7 +301,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             job?.cancelAndJoin()
             withContext(Dispatchers.IO) { database.clearAllTables() }
+            if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())
             settings.clear()
+            mutablePrefs.value = readPrefs()
             mutable.value = HomeState(phase = Phase.NEEDS_PERMISSION)
             mutableProfile.value = readProfile()
             mutableFile.value = null

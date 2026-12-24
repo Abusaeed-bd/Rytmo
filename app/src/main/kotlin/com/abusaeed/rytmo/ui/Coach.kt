@@ -96,8 +96,8 @@ private fun adviceText(advice: Advice, profile: Profile): String = when (advice.
     AdviceKind.EARLIER_BED -> {
         val bed = clock(profile.wakeAt - profile.sleepNeedMin - (advice.minutes ?: 0))
         tr(
-            "You are short of sleep. Try being in bed by $bed tonight, ${advice.minutes} minutes earlier than usual.",
-            "আপনার ঘুম কম হচ্ছে। আজ $bed-এর মধ্যে বিছানায় যান, মানে ${advice.minutes} মিনিট আগে।",
+            "You are short of sleep. Try being in bed by $bed tonight: your usual need plus ${advice.minutes} minutes to catch up.",
+            "আপনার ঘুম কম হচ্ছে। আজ $bed-এর মধ্যে বিছানায় যান: আপনার দরকারি ঘুমের সাথে ঘাটতি পোষাতে ${advice.minutes} মিনিট বাড়তি।",
         )
     }
     AdviceKind.HABIT -> {

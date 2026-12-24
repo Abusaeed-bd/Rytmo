@@ -1,10 +1,16 @@
 package com.abusaeed.rytmo.data
 
 import android.util.Base64
+import com.abusaeed.rytmo.domain.DistanceUnit
+import com.abusaeed.rytmo.domain.EnergyUnit
+import com.abusaeed.rytmo.domain.HeightUnit
 import com.abusaeed.rytmo.domain.RawCodec
+import com.abusaeed.rytmo.domain.WeightUnit
 import com.abusaeed.rytmo.domain.keeping
 import java.io.InputStream
 import java.io.OutputStream
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import org.json.JSONArray
@@ -40,8 +46,13 @@ object BackupFile {
         })
         root.put(
             "settings",
-            JSONObject().put("age", settings.age).put("sleepNeed", settings.sleepNeedMin)
-                .put("wakeAt", settings.wakeAt).put("cycle", settings.trackCycle),
+            JSONObject().put("age", settings.typedAge).put("sleepNeed", settings.sleepNeedMin)
+                .put("wakeAt", settings.wakeAt).put("cycle", settings.trackCycle)
+                .put("name", settings.name).put("birthDate", settings.birthDate?.toString())
+                .put("heightCm", settings.heightCm.toDouble()).put("stepGoal", settings.stepGoal)
+                .put("heightUnit", settings.heightUnit.name).put("weightUnit", settings.weightUnit.name)
+                .put("distanceUnit", settings.distanceUnit.name).put("energyUnit", settings.energyUnit.name)
+                .put("theme", settings.theme.name).put("weekStart", settings.weekStart.name),
         )
         GZIPOutputStream(out).bufferedWriter().use { it.write(root.toString()) }
     }
@@ -88,15 +99,28 @@ object BackupFile {
         objects(root, "feedback").forEach {
             notes.rate(FeedbackEntity(it.getString("date"), it.getString("advice"), it.getBoolean("helpful")))
         }
-        root.optJSONObject("settings")?.let {
-            if (settings.age == 0) {
-                settings.age = it.optInt("age")
-                settings.sleepNeedMin = it.optInt("sleepNeed", 480)
-                settings.wakeAt = it.optInt("wakeAt", 420)
-                settings.trackCycle = it.optBoolean("cycle")
-            }
-        }
+        root.optJSONObject("settings")?.let { restoreSettings(it, settings) }
         return rows.size
+    }
+
+    /** Only for someone who has not filled in their details on this phone yet. */
+    private fun restoreSettings(o: JSONObject, settings: Settings) {
+        if (settings.age != 0 || settings.name.isNotEmpty()) return
+        settings.typedAge = o.optInt("age")
+        settings.sleepNeedMin = o.optInt("sleepNeed", 480)
+        settings.wakeAt = o.optInt("wakeAt", 420)
+        settings.trackCycle = o.optBoolean("cycle")
+        settings.name = o.optString("name")
+        settings.birthDate = runCatching { LocalDate.parse(o.optString("birthDate")) }.getOrNull()
+        settings.heightCm = o.optDouble("heightCm", 0.0).toFloat()
+        settings.stepGoal = o.optInt("stepGoal", 8000)
+        fun <T : Enum<T>> named(key: String, all: List<T>) = all.firstOrNull { it.name == o.optString(key) }
+        named("heightUnit", HeightUnit.entries)?.let { settings.heightUnit = it }
+        named("weightUnit", WeightUnit.entries)?.let { settings.weightUnit = it }
+        named("distanceUnit", DistanceUnit.entries)?.let { settings.distanceUnit = it }
+        named("energyUnit", EnergyUnit.entries)?.let { settings.energyUnit = it }
+        named("theme", ThemeChoice.entries)?.let { settings.theme = it }
+        named("weekStart", DayOfWeek.values().toList())?.let { settings.weekStart = it }
     }
 
     private fun <T> array(items: List<T>, convert: (T) -> JSONObject) =

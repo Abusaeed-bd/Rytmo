@@ -33,7 +33,7 @@ object Summarizer {
         val hrv = raw.hrv.filter { it.value > 0 }.sortedBy { it.time }
         val spo2 = raw.spo2.filter { it.value in 50.0..100.0 }.sortedBy { it.time }
 
-        return generateSequence(from) { it.plusDays(1) }
+        val days = generateSequence(from) { it.plusDays(1) }
             .takeWhile { !it.isAfter(to) }
             .map { date ->
                 val windowStart = date.minusDays(1).atTime(NIGHT_FROM).atZone(zone).toInstant()
@@ -62,14 +62,17 @@ object Summarizer {
                     stepsSource = steps.firstOrNull()?.source,
                     activeKcal = Sources.preferredTotal(kcalByDay[date].orEmpty())
                         .takeIf { it.isNotEmpty() }?.sumOf { it.value },
-                    load = maxHeartRate?.let { max ->
-                        Load.compute(Sources.preferred(heartRateByDay[date].orEmpty()), max)?.load
-                    },
                 )
                 if (night.isEmpty()) base else withSleep(base, night, inBed)
             }
-            .filterNot { it.isEmpty }
             .toList()
+
+        // Load needs the usual sleeping heart rate, so it is added once every night is known.
+        return days.map { day ->
+            val max = maxHeartRate ?: return@map day
+            val rest = Load.restingHeartRate(days, day.date) ?: return@map day
+            day.copy(load = Load.compute(Sources.preferred(heartRateByDay[day.date].orEmpty()), max, rest)?.load)
+        }.filterNot { it.isEmpty }
     }
 
     private fun withSleep(day: DaySummary, night: List<SleepSession>, inBed: List<Span>): DaySummary {

@@ -29,14 +29,18 @@ import com.abusaeed.rytmo.data.LogEntity
 import com.abusaeed.rytmo.domain.Cycle
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Effect
+import com.abusaeed.rytmo.domain.EnergyUnit
 import com.abusaeed.rytmo.domain.Habits
 import com.abusaeed.rytmo.domain.Metric
 import com.abusaeed.rytmo.domain.Recovery
 import com.abusaeed.rytmo.domain.RecoveryScore
+import com.abusaeed.rytmo.domain.Units
+import com.abusaeed.rytmo.domain.WeightUnit
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -121,31 +125,49 @@ private fun Effects(effects: List<Effect>, notes: Notes) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Trends(days: List<DaySummary>, profile: Profile) {
+    // 0 stands for the current calendar week.
     var length by rememberSaveable { mutableStateOf(7) }
     val today = LocalDate.now()
-    val dates = (length - 1 downTo 0).map { today.minusDays(it.toLong()) }
+    val weekStart = today.with(TemporalAdjusters.previousOrSame(LocalPrefs.current.weekStart))
+    val dates = if (length == 0) {
+        (0L..6L).map { weekStart.plusDays(it) }
+    } else {
+        (length - 1 downTo 0).map { today.minusDays(it.toLong()) }
+    }
     val byDate = days.associateBy { it.date }
-    val labels = dates.mapIndexed { i, date -> if (length == 7 || (dates.size - 1 - i) % 7 == 0) date.dayOfMonth.toString() else "" }
+    val short = dates.size <= 7
+    val labels = dates.mapIndexed { i, date -> if (short || (dates.size - 1 - i) % 7 == 0) date.dayOfMonth.toString() else "" }
 
     Panel {
         Heading(tr("Trends", "ধারা"))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(7, 30).forEach {
-                FilterChip(selected = length == it, onClick = { length = it }, label = { Text(tr("$it days", "$it দিন")) })
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0, 7, 30).forEach {
+                FilterChip(
+                    selected = length == it,
+                    onClick = { length = it },
+                    label = { Text(if (it == 0) tr("This week", "এই সপ্তাহ") else tr("$it days", "$it দিন")) },
+                )
             }
         }
         @Composable
-        fun chart(name: String, color: androidx.compose.ui.graphics.Color, values: List<Double?>) {
+        fun chart(
+            name: String,
+            color: androidx.compose.ui.graphics.Color,
+            values: List<Double?>,
+            format: (Double) -> String = { it.roundToInt().toString() },
+        ) {
             if (values.all { it == null }) return
-            Muted(tr("$name · average ${values.filterNotNull().average().roundToInt()}", "$name · গড় ${values.filterNotNull().average().roundToInt()}"))
-            BarChart(values, labels, color, name, showValues = length == 7)
+            val average = format(values.filterNotNull().average())
+            Muted(tr("$name · average $average", "$name · গড় $average"))
+            BarChart(values, labels, color, name, showValues = short, format = format)
         }
         chart(tr("Recovery", "রিকভারি"), Palette.Amber, dates.map { date ->
             (RecoveryScore.compute(date, days, profile.sleepNeedMin) as? Recovery.Ready)?.score?.toDouble()
         })
-        chart(tr("Sleep (minutes)", "ঘুম (মিনিট)"), Palette.Indigo, dates.map { byDate[it]?.asleepMin?.toDouble() })
+        chart(tr("Sleep (hours)", "ঘুম (ঘণ্টা)"), Palette.Indigo, dates.map { byDate[it]?.asleepMin?.let { min -> min / 60.0 } }, ::decimal)
         chart("HRV (ms)", Palette.Mint, dates.map { byDate[it]?.hrvMs })
         chart(tr("Sleeping heart rate", "ঘুমের হার্ট রেট"), Palette.Coral, dates.map { byDate[it]?.sleepHr })
         chart(tr("Load", "লোড"), Palette.Coral, dates.map { byDate[it]?.load })
@@ -169,10 +191,10 @@ private fun kindName(type: String) = when (type) {
     else -> tr("Period started", "মাসিক শুরু")
 }
 
-private fun amount(log: LogEntity): String = when (log.type) {
-    "food" -> if (log.value > 0) "${log.value.roundToInt()} kcal" else "—"
+private fun amount(log: LogEntity, prefs: Prefs): String = when (log.type) {
+    "food" -> if (log.value > 0) energyText(log.value, prefs.energyUnit) else "—"
     "water" -> "${log.value.roundToInt()} ml"
-    "weight" -> "${decimal(log.value)} kg"
+    "weight" -> weightText(log.value, prefs.weightUnit)
     "glucose" -> "${decimal(log.value)} mmol/L"
     else -> ""
 }
@@ -185,9 +207,10 @@ private fun QuickLog(notes: Notes, viewModel: HomeViewModel) {
     var text by rememberSaveable { mutableStateOf("") }
     var number by rememberSaveable { mutableStateOf("") }
     val today = LocalDate.now()
+    val prefs = LocalPrefs.current
     val logs = notes.logs.filter { it.type != "period" }
     val water = logs.filter { it.type == "water" && dateOf(it) == today }.sumOf { it.value }.roundToInt()
-    val food = logs.filter { it.type == "food" && dateOf(it) == today }.sumOf { it.value }.roundToInt()
+    val food = logs.filter { it.type == "food" && dateOf(it) == today }.sumOf { it.value }
 
     Panel {
         Heading(tr("Log", "লিখে রাখুন"))
@@ -196,7 +219,7 @@ private fun QuickLog(notes: Notes, viewModel: HomeViewModel) {
             Button(onClick = { viewModel.addLog("water", 250.0) }) { Text("+ 250 ml") }
             OutlinedButton(onClick = { viewModel.addLog("water", 500.0) }) { Text("+ 500 ml") }
         }
-        Line(tr("Food today", "আজকের খাবার"), "$food kcal", tr("Only what you typed in", "শুধু যা লিখেছেন"))
+        Line(tr("Food today", "আজকের খাবার"), energyText(food, prefs.energyUnit), tr("Only what you typed in", "শুধু যা লিখেছেন"))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Kind.entries.forEach {
@@ -213,8 +236,10 @@ private fun QuickLog(notes: Notes, viewModel: HomeViewModel) {
             label = {
                 Text(
                     when (kind) {
-                        Kind.FOOD -> tr("Calories, if you know", "ক্যালরি, জানা থাকলে")
-                        Kind.WEIGHT -> "kg"
+                        Kind.FOOD ->
+                            if (prefs.energyUnit == EnergyUnit.KCAL) tr("Calories, if you know", "ক্যালরি, জানা থাকলে")
+                            else tr("kJ, if you know", "kJ, জানা থাকলে")
+                        Kind.WEIGHT -> if (prefs.weightUnit == WeightUnit.KG) "kg" else "lb"
                         Kind.GLUCOSE -> "mmol/L"
                     },
                 )
@@ -222,7 +247,15 @@ private fun QuickLog(notes: Notes, viewModel: HomeViewModel) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
         )
-        val value = if (number.isBlank() && kind == Kind.FOOD) 0.0 else number.replace(',', '.').toDoubleOrNull()
+        val typed = if (number.isBlank() && kind == Kind.FOOD) 0.0 else number.replace(',', '.').toDoubleOrNull()
+        // Stored in kcal and kg whatever unit is shown.
+        val value = typed?.let {
+            when (kind) {
+                Kind.FOOD -> Units.kilocalories(it, prefs.energyUnit)
+                Kind.WEIGHT -> Units.kilograms(it, prefs.weightUnit)
+                Kind.GLUCOSE -> it
+            }
+        }
         val valid = value != null && value in kind.range && (kind != Kind.FOOD || text.isNotBlank())
         Button(
             onClick = {
@@ -237,7 +270,7 @@ private fun QuickLog(notes: Notes, viewModel: HomeViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(if (log.note.isBlank()) kindName(log.type) else log.note)
-                    Muted("${DAY.format(dateOf(log))} · ${clock(Instant.ofEpochMilli(log.time))} · ${amount(log)}")
+                    Muted("${DAY.format(dateOf(log))} · ${clock(Instant.ofEpochMilli(log.time))} · ${amount(log, prefs)}")
                 }
                 TextButton(onClick = { viewModel.removeLog(log.id) }) { Text(tr("Delete", "মুছুন")) }
             }

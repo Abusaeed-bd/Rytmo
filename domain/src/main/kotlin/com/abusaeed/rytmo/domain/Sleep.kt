@@ -42,6 +42,14 @@ object SleepAnalysis {
         return nights.sumOf { maxOf(0, needMin - it) } to nights.size
     }
 
+    /** Extra minutes of sleep worth adding tonight, or 0. A quarter of what is owed, 15 to 60. */
+    fun catchUp(today: LocalDate, days: List<DaySummary>, needMin: Int): Int {
+        val debt = debt(today, days, needMin)?.first ?: 0
+        val short = days.firstOrNull { it.date == today }?.asleepMin?.let { needMin - it } ?: 0
+        if (debt < 120 && short < 60) return 0
+        return (maxOf(debt, short) / 4).coerceIn(15, 60)
+    }
+
     /**
      * 100 when bed and wake times are the same every night; 0 when they move by two hours on
      * average. Needs four nights in the last week.

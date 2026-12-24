@@ -26,7 +26,6 @@ data class Rating(val helped: Int, val notHelped: Int)
  * answers, and it does not diagnose anything.
  */
 object Coach {
-    private const val DEBT_WORTH_MENTIONING = 120
     private const val UNHELPFUL_LIMIT = 3
     private const val MOST = 3
 
@@ -74,12 +73,9 @@ object Coach {
             is Recovery.Calibrating -> if (day?.asleepMin == null) result += Advice(AdviceKind.WEAR_AT_NIGHT)
         }
 
-        val debt = SleepAnalysis.debt(today, days, needMin)?.first ?: 0
-        val short = day?.asleepMin?.let { needMin - it } ?: 0
-        if (debt >= DEBT_WORTH_MENTIONING || short >= 60) {
-            // Catch up gently: a quarter of what is owed, between 15 and 60 minutes.
-            result += Advice(AdviceKind.EARLIER_BED, minutes = (maxOf(debt, short) / 4).coerceIn(15, 60))
-        }
+        // The same number moves the bedtime on the Sleep tab, so the two always agree.
+        val catchUp = SleepAnalysis.catchUp(today, days, needMin)
+        if (catchUp > 0) result += Advice(AdviceKind.EARLIER_BED, minutes = catchUp)
 
         Habits.effects(journal, days)
             .firstOrNull { (it.metric == Metric.SLEEP_HR) == (it.with > it.without) && it.tag != "sick" }

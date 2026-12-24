@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,11 +19,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.domain.DaySummary
+import com.abusaeed.rytmo.domain.DistanceUnit
+import com.abusaeed.rytmo.domain.EnergyUnit
+import com.abusaeed.rytmo.domain.HeightUnit
 import com.abusaeed.rytmo.domain.Sources
+import com.abusaeed.rytmo.domain.Units
+import com.abusaeed.rytmo.domain.WeightUnit
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** English and Bangla side by side, so one can never be added without the other. */
 @Composable
@@ -100,3 +107,23 @@ fun List<DaySummary>.on(date: java.time.LocalDate): DaySummary? = firstOrNull { 
 fun number(value: Long): String = String.format(Locale.ENGLISH, "%,d", value)
 
 fun decimal(value: Double): String = String.format(Locale.ENGLISH, "%.1f", value)
+
+/** Units the user chose, available to every screen. */
+val LocalPrefs = staticCompositionLocalOf { Prefs() }
+
+fun energyText(kcal: Double, unit: EnergyUnit): String =
+    "${Units.energy(kcal, unit).roundToInt()} ${if (unit == EnergyUnit.KCAL) "kcal" else "kJ"}"
+
+fun distanceText(metres: Double, unit: DistanceUnit): String =
+    "${decimal(Units.distance(metres, unit))} ${if (unit == DistanceUnit.KM) "km" else "mi"}"
+
+fun weightText(kg: Double, unit: WeightUnit): String =
+    "${decimal(Units.weight(kg, unit))} ${if (unit == WeightUnit.KG) "kg" else "lb"}"
+
+fun heightText(cm: Float, unit: HeightUnit): String =
+    if (unit == HeightUnit.CM) {
+        "${cm.roundToInt()} cm"
+    } else {
+        val (feet, inches) = Units.feetInches(cm.toDouble())
+        "$feet′ $inches″"
+    }

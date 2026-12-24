@@ -32,7 +32,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val LABEL = TextStyle(color = Palette.Muted, fontSize = 10.sp)
+private val LABEL get() = TextStyle(color = Palette.Muted, fontSize = 10.sp)
 
 private fun DrawScope.centered(measurer: TextMeasurer, text: String, at: Offset, style: TextStyle = LABEL) {
     val layout = measurer.measure(text, style)
@@ -154,7 +154,14 @@ fun TimeChart(
 
 /** One bar per value, with a label under each if given. A missing value leaves a gap. */
 @Composable
-fun BarChart(values: List<Double?>, labels: List<String>, color: Color, description: String, showValues: Boolean = false) {
+fun BarChart(
+    values: List<Double?>,
+    labels: List<String>,
+    color: Color,
+    description: String,
+    showValues: Boolean = false,
+    format: (Double) -> String = { it.roundToInt().toString() },
+) {
     val measurer = rememberTextMeasurer()
     Canvas(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = description }) {
         if (values.isEmpty()) return@Canvas
@@ -171,7 +178,7 @@ fun BarChart(values: List<Double?>, labels: List<String>, color: Color, descript
                     color, Offset(centre - width / 2, bottom - height), Size(width, height),
                     CornerRadius(width / 3, width / 3),
                 )
-                if (showValues) centered(measurer, value.roundToInt().toString(), Offset(centre, bottom - height - 8.dp.toPx()))
+                if (showValues) centered(measurer, format(value), Offset(centre, bottom - height - 8.dp.toPx()))
             }
             val label = labels.getOrElse(i) { "" }
             if (label.isNotEmpty()) centered(measurer, label, Offset(centre, bottom + 8.dp.toPx()))

@@ -101,7 +101,7 @@ fun TodayScreen(
         Tile(tr("Sleep", "ঘুম"), sleepScore?.score?.toString(), Palette.Indigo, day?.asleepMin?.let { hm(it) }) { open(Tab.SLEEP) }
         Tile(
             tr("Load 0–21", "লোড ০–২১"), day?.load?.let { decimal(it) }, Palette.Coral,
-            if (profile.age == 0) tr("Add your age", "বয়স দিন") else null,
+            if (profile.age == 0) tr("Add date of birth", "জন্ম তারিখ দিন") else null,
         ) { open(Tab.ACTIVITY) }
     }
     TileRow {

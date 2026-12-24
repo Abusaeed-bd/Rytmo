@@ -41,6 +41,14 @@ jobs:
         if: failure()
         run: |
           grep -E '^e: |FAILED|What went wrong' -A2 build.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+      # Shows what the finished app may do, and the public fingerprint of its signing key.
+      - name: Check the APK
+        run: |
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
+          other=$("$aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk | grep '^uses-permission' | grep -v 'permission.health' | cut -d"'" -f2 | tr '\n' ' ')
+          echo "::notice::Permissions besides health: ${other:-none}"
+          sha=$(keytool -list -v -keystore debug-key/debug.keystore -storepass android | grep 'SHA1:' | head -1 | tr -d ' \t')
+          echo "::notice::Signing key $sha"
       - uses: actions/upload-artifact@v4
         with:
           name: rytmo-debug-apk

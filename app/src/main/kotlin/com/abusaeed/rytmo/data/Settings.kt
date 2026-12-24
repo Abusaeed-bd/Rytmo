@@ -1,15 +1,80 @@
 package com.abusaeed.rytmo.data
 
 import android.content.Context
+import com.abusaeed.rytmo.domain.DistanceUnit
+import com.abusaeed.rytmo.domain.EnergyUnit
+import com.abusaeed.rytmo.domain.HeightUnit
+import com.abusaeed.rytmo.domain.Units
+import com.abusaeed.rytmo.domain.WeightUnit
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+enum class ThemeChoice { DARK, LIGHT, SYSTEM }
 
 /** Choices the user makes. Kept in the same file as the language. */
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** 0 means not given. */
-    var age: Int
+    var name: String
+        get() = prefs.getString("name", "").orEmpty()
+        set(value) = prefs.edit().putString("name", value).apply()
+
+    var birthDate: LocalDate?
+        get() = prefs.getString("birthDate", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        set(value) = prefs.edit().putString("birthDate", value?.toString()).apply()
+
+    /** From the date of birth. Falls back to the age typed into an earlier version. 0 means not given. */
+    val age: Int
+        get() = birthDate?.let { Units.age(it, LocalDate.now()) } ?: prefs.getInt("age", 0)
+
+    var typedAge: Int
         get() = prefs.getInt("age", 0)
         set(value) = prefs.edit().putInt("age", value).apply()
+
+    /** 0 means not given. */
+    var heightCm: Float
+        get() = prefs.getFloat("heightCm", 0f)
+        set(value) = prefs.edit().putFloat("heightCm", value).apply()
+
+    var stepGoal: Int
+        get() = prefs.getInt("stepGoal", 8000)
+        set(value) = prefs.edit().putInt("stepGoal", value).apply()
+
+    var heightUnit: HeightUnit
+        get() = choice("heightUnit", HeightUnit.FEET)
+        set(value) = prefs.edit().putString("heightUnit", value.name).apply()
+
+    var weightUnit: WeightUnit
+        get() = choice("weightUnit", WeightUnit.KG)
+        set(value) = prefs.edit().putString("weightUnit", value.name).apply()
+
+    var distanceUnit: DistanceUnit
+        get() = choice("distanceUnit", DistanceUnit.KM)
+        set(value) = prefs.edit().putString("distanceUnit", value.name).apply()
+
+    var energyUnit: EnergyUnit
+        get() = choice("energyUnit", EnergyUnit.KCAL)
+        set(value) = prefs.edit().putString("energyUnit", value.name).apply()
+
+    var theme: ThemeChoice
+        get() = choice("theme", ThemeChoice.DARK)
+        set(value) = prefs.edit().putString("theme", value.name).apply()
+
+    var weekStart: DayOfWeek
+        get() = choice("weekStart", DayOfWeek.SATURDAY)
+        set(value) = prefs.edit().putString("weekStart", value.name).apply()
+
+    // Who signed in with Google. Only shown on this phone.
+    var googleName: String
+        get() = prefs.getString("googleName", "").orEmpty()
+        set(value) = prefs.edit().putString("googleName", value).apply()
+
+    var googleEmail: String
+        get() = prefs.getString("googleEmail", "").orEmpty()
+        set(value) = prefs.edit().putString("googleEmail", value).apply()
+
+    private inline fun <reified T : Enum<T>> choice(key: String, fallback: T): T =
+        prefs.getString(key, null)?.let { saved -> enumValues<T>().firstOrNull { it.name == saved } } ?: fallback
 
     var sleepNeedMin: Int
         get() = prefs.getInt("sleepNeed", 480)

@@ -13,8 +13,8 @@ android {
         applicationId = "com.abusaeed.rytmo"
         minSdk = 28
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "0.6.0"
     }
 
     // The build server keeps one key outside the repository, so a new build installs
@@ -57,4 +57,9 @@ dependencies {
     ksp("androidx.room:room-compiler:2.7.2")
 
     implementation("androidx.health.connect:connect-client:1.1.0")
+
+    // Sign in with Google.
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }

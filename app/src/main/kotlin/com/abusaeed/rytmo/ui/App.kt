@@ -3,6 +3,7 @@ package com.abusaeed.rytmo.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -52,10 +54,28 @@ enum class Tab(val icon: Int, val en: String, val bn: String) {
     INSIGHTS(R.drawable.ic_tab_insights, "Insights", "বিশ্লেষণ"),
 }
 
-private enum class Page { TABS, SETTINGS, CHECK }
+private enum class Page { TABS, SETTINGS, PROFILE, CHECK }
 
 @Composable
-fun RytmoApp(viewModel: HomeViewModel, onPrivacyChanged: () -> Unit, onToggleLanguage: () -> Unit) {
+fun RytmoApp(
+    viewModel: HomeViewModel,
+    onPrivacyChanged: () -> Unit,
+    onAppearanceChanged: () -> Unit,
+    onToggleLanguage: () -> Unit,
+) {
+    val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalPrefs provides prefs) {
+        Screens(viewModel, onPrivacyChanged, onAppearanceChanged, onToggleLanguage)
+    }
+}
+
+@Composable
+private fun Screens(
+    viewModel: HomeViewModel,
+    onPrivacyChanged: () -> Unit,
+    onAppearanceChanged: () -> Unit,
+    onToggleLanguage: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val notes by viewModel.notes.collectAsStateWithLifecycle()
@@ -114,19 +134,22 @@ fun RytmoApp(viewModel: HomeViewModel, onPrivacyChanged: () -> Unit, onToggleLan
                     Text("RYTMO", fontWeight = FontWeight.SemiBold, letterSpacing = 5.sp)
                     Spacer(Modifier.weight(1f))
                     if (page == Page.TABS) {
-                        TextButton(onClick = { page = Page.SETTINGS }) { Text(tr("Settings", "সেটিংস")) }
+                        Avatar(profile.name, 36, Modifier.clickable { page = Page.SETTINGS })
                     }
                 }
 
-                if (page == Page.SETTINGS) {
+                if (page == Page.PROFILE) {
+                    ProfileScreen(profile, notes, viewModel) { page = Page.SETTINGS }
+                } else if (page == Page.SETTINGS) {
                     SettingsScreen(
                         profile = profile,
                         privacy = privacy,
                         viewModel = viewModel,
-                        saveProfile = viewModel::saveProfile,
+                        onProfile = { page = Page.PROFILE },
                         onDataCheck = { page = Page.CHECK },
                         onHealthConnect = openHealthConnect,
                         onToggleLanguage = onToggleLanguage,
+                        onAppearanceChanged = onAppearanceChanged,
                         onBack = { page = Page.TABS },
                     )
                 } else {
@@ -164,7 +187,7 @@ fun RytmoApp(viewModel: HomeViewModel, onPrivacyChanged: () -> Unit, onToggleLan
                                 Tab.TODAY -> TodayScreen(state, profile, notes, privacy, viewModel) { tab = it }
                                 Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
                                 Tab.BODY -> BodyScreen(state)
-                                Tab.ACTIVITY -> ActivityScreen(state, profile) { page = Page.SETTINGS }
+                                Tab.ACTIVITY -> ActivityScreen(state, profile) { page = Page.PROFILE }
                                 Tab.INSIGHTS -> InsightsScreen(state, profile, notes, viewModel)
                             }
                         }

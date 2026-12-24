@@ -25,3 +25,16 @@ The signing key is kept in the Actions cache, so a new build installs over the o
 
 ## Rules
 No real health data, device logs or pairing codes in this repository.
+
+## Profile and Google sign-in
+
+Settings (the circle at the top right) holds the profile, units, theme, language, start of the week,
+backup and privacy. Google sign-in is optional. To switch it on:
+
+1. In Google Cloud, create an **Android** OAuth client (package `com.abusaeed.rytmo`, plus the SHA-1 of the
+   signing key, which the build log prints) and a **Web application** OAuth client.
+2. Put the web client ID in `google_web_client_id` in `app/src/main/res/values/strings.xml`.
+   A client ID is public. Never commit a keystore or a client secret.
+
+Keep the signing key in the `DEBUG_KEYSTORE_B64` repository secret, or sign-in stops working when the
+cached key expires.

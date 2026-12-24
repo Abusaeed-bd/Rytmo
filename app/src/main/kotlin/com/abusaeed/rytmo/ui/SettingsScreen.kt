@@ -1,74 +1,134 @@
 package com.abusaeed.rytmo.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import com.abusaeed.rytmo.domain.Load
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.abusaeed.rytmo.data.ThemeChoice
+import com.abusaeed.rytmo.domain.DistanceUnit
+import com.abusaeed.rytmo.domain.EnergyUnit
+import com.abusaeed.rytmo.domain.HeightUnit
+import com.abusaeed.rytmo.domain.WeightUnit
+import java.time.DayOfWeek
 
 @Composable
 fun SettingsScreen(
     profile: Profile,
     privacy: Privacy,
     viewModel: HomeViewModel,
-    saveProfile: (Profile) -> Unit,
+    onProfile: () -> Unit,
     onDataCheck: () -> Unit,
     onHealthConnect: () -> Unit,
     onToggleLanguage: () -> Unit,
+    onAppearanceChanged: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var age by rememberSaveable { mutableStateOf(if (profile.age == 0) "" else profile.age.toString()) }
+    val prefs = LocalPrefs.current
+    val context = LocalContext.current
     BackHandler(onBack = onBack)
     TextButton(onClick = onBack) { Text(tr("‹ Back", "‹ ফিরে যান")) }
     Title(tr("Settings", "সেটিংস"))
 
-    Panel {
-        Heading(tr("About you", "আপনার তথ্য"))
-        OutlinedTextField(
-            value = age,
-            onValueChange = { text ->
-                age = text.filter { it in '0'..'9' }.take(3)
-                val years = age.toIntOrNull() ?: 0
-                // Saved only once it is a believable age, so typing "3" of "35" does nothing.
-                if (age.isEmpty() || Load.maxHeartRate(years) != null) saveProfile(profile.copy(age = years))
-            },
-            label = { Text(tr("Age in years", "বয়স (বছর)")) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Muted(tr("Used only for heart rate zones.", "শুধু হার্ট রেট জোনের জন্য।"))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("Sleep need", "ঘুমের দরকার"), Modifier.weight(1f))
-            OutlinedButton(onClick = { saveProfile(profile.copy(sleepNeedMin = (profile.sleepNeedMin - 15).coerceAtLeast(360))) }) { Text("−") }
-            Text("  ${hm(profile.sleepNeedMin)}  ")
-            OutlinedButton(onClick = { saveProfile(profile.copy(sleepNeedMin = (profile.sleepNeedMin + 15).coerceAtMost(600))) }) { Text("+") }
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Palette.Card)
+            .border(1.dp, Palette.Line, shape)
+            .clickable(onClick = onProfile)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(profile.name, 52)
+        Column(Modifier.weight(1f)) {
+            Text(profile.name.ifEmpty { tr("Your profile", "আপনার প্রোফাইল") }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Muted(profile.googleEmail.ifEmpty { tr("Date of birth, height, goals, Google sign-in", "জন্ম তারিখ, উচ্চতা, লক্ষ্য, Google login") })
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("Track menstrual cycle", "মাসিক চক্র হিসাব রাখা"), Modifier.weight(1f))
-            Switch(checked = profile.trackCycle, onCheckedChange = { saveProfile(profile.copy(trackCycle = it)) })
+        Text("›", color = Palette.Muted, fontSize = 22.sp)
+    }
+
+    Section(tr("Units", "একক")) {
+        ChoiceRow(
+            tr("Height", "উচ্চতা"),
+            listOf(HeightUnit.FEET to tr("Feet and inches", "ফুট ও ইঞ্চি"), HeightUnit.CM to tr("Centimetres", "সেন্টিমিটার")),
+            prefs.heightUnit,
+        ) { viewModel.savePrefs(prefs.copy(heightUnit = it)) }
+        Divide()
+        ChoiceRow(
+            tr("Weight", "ওজন"),
+            listOf(WeightUnit.KG to tr("Kilograms", "কিলোগ্রাম"), WeightUnit.LB to tr("Pounds", "পাউন্ড")),
+            prefs.weightUnit,
+        ) { viewModel.savePrefs(prefs.copy(weightUnit = it)) }
+        Divide()
+        ChoiceRow(
+            tr("Distance", "দূরত্ব"),
+            listOf(DistanceUnit.KM to tr("Kilometres", "কিলোমিটার"), DistanceUnit.MILES to tr("Miles", "মাইল")),
+            prefs.distanceUnit,
+        ) { viewModel.savePrefs(prefs.copy(distanceUnit = it)) }
+        Divide()
+        ChoiceRow(
+            tr("Energy", "শক্তি"),
+            listOf(EnergyUnit.KCAL to tr("Calories (kcal)", "ক্যালরি (kcal)"), EnergyUnit.KJ to tr("Kilojoules (kJ)", "কিলোজুল (kJ)")),
+            prefs.energyUnit,
+        ) { viewModel.savePrefs(prefs.copy(energyUnit = it)) }
+    }
+
+    Section(tr("Display", "দেখতে কেমন")) {
+        ChoiceRow(
+            tr("Theme", "থিম"),
+            listOf(
+                ThemeChoice.DARK to tr("Dark", "গাঢ়"),
+                ThemeChoice.LIGHT to tr("Light", "উজ্জ্বল"),
+                ThemeChoice.SYSTEM to tr("Same as phone", "ফোনের মতো"),
+            ),
+            prefs.theme,
+        ) {
+            viewModel.savePrefs(prefs.copy(theme = it))
+            onAppearanceChanged()
         }
+        Divide()
+        val bangla = LocalConfiguration.current.locales[0].language == "bn"
+        ChoiceRow(tr("Language", "ভাষা"), listOf(false to "English", true to "বাংলা"), bangla) { onToggleLanguage() }
+        Divide()
+        ChoiceRow(
+            tr("Start of the week", "সপ্তাহের শুরু"),
+            listOf(
+                DayOfWeek.SATURDAY to tr("Saturday", "শনিবার"),
+                DayOfWeek.SUNDAY to tr("Sunday", "রবিবার"),
+                DayOfWeek.MONDAY to tr("Monday", "সোমবার"),
+            ),
+            prefs.weekStart,
+        ) { viewModel.savePrefs(prefs.copy(weekStart = it)) }
+    }
+
+    Section(tr("Health data", "স্বাস্থ্য ডেটা")) {
+        SettingRow(tr("Health Connect access", "Health Connect অনুমতি"), onClick = onHealthConnect)
+        Divide()
+        SettingRow(tr("Data check", "ডেটা যাচাই"), sub = tr("See what arrives from each app", "কোন অ্যাপ থেকে কী আসছে"), onClick = onDataCheck)
     }
 
     PrivacyAndBackup(privacy, viewModel)
 
-    Panel {
-        Heading(tr("App", "অ্যাপ"))
-        OutlinedButton(onClick = onToggleLanguage, Modifier.fillMaxWidth()) { Text(tr("বাংলা", "English")) }
-        OutlinedButton(onClick = onDataCheck, Modifier.fillMaxWidth()) { Text(tr("Data check", "ডেটা যাচাই")) }
-        OutlinedButton(onClick = onHealthConnect, Modifier.fillMaxWidth()) { Text(tr("Health Connect access", "Health Connect অনুমতি")) }
-    }
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    Muted("Rytmo $version", Modifier.padding(start = 6.dp))
 }

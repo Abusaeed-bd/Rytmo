@@ -2,6 +2,7 @@ package com.abusaeed.rytmo
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
@@ -27,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.abusaeed.rytmo.data.Settings
+import com.abusaeed.rytmo.data.ThemeChoice
+import com.abusaeed.rytmo.ui.Palette
 import com.abusaeed.rytmo.ui.HomeViewModel
 import com.abusaeed.rytmo.ui.RytmoApp
 import com.abusaeed.rytmo.ui.RytmoTheme
@@ -50,16 +53,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+        Palette.dark = when (Settings(this).theme) {
+            ThemeChoice.DARK -> true
+            ThemeChoice.LIGHT -> false
+            ThemeChoice.SYSTEM ->
+                resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        }
+        val bars = if (Palette.dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             RytmoTheme {
                 Surface(Modifier.fillMaxSize()) {
                     // The lock is drawn over the app, so a file picker's answer is not lost behind it.
                     Box {
-                        RytmoApp(viewModel, onPrivacyChanged = ::applyPrivacy) {
+                        RytmoApp(
+                            viewModel,
+                            onPrivacyChanged = ::applyPrivacy,
+                            onAppearanceChanged = { recreate() },
+                        ) {
                             Language.toggle(this@MainActivity)
                             recreate()
                         }
