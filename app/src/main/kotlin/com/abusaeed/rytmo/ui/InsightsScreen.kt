@@ -1,16 +1,32 @@
 package com.abusaeed.rytmo.ui
 
 import android.app.DatePickerDialog
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -22,9 +38,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.data.LogEntity
 import com.abusaeed.rytmo.domain.Cycle
 import com.abusaeed.rytmo.domain.DaySummary
@@ -42,8 +68,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private val DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
@@ -61,44 +89,81 @@ fun habitName(tag: String): String = when (tag) {
 
 @Composable
 fun InsightsScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel) {
-    Title(tr("Insights", "বিশ্লেষণ"))
-    Journal(notes, viewModel)
-    Effects(Habits.effects(notes.journal, state.days), notes)
-    Trends(state.days, profile)
-    QuickLog(notes, viewModel)
-    if (profile.trackCycle) CyclePanel(notes, viewModel)
+    Rise(0) { Trends(state.days, profile) }
+    Rise(1) { Journal(notes, viewModel) }
+    Rise(2) { Effects(Habits.effects(notes.journal, state.days), notes) }
+    Rise(3) { Water(notes, viewModel) }
+    Rise(4) { QuickLog(notes, viewModel) }
+    if (profile.trackCycle) Rise(5) { CyclePanel(notes, viewModel) }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private fun habitGlyph(tag: String) = when (tag) {
+    "caffeine" -> Glyph.CUP
+    "heavy_meal" -> Glyph.FOOD
+    "late_screen" -> Glyph.PHONE
+    "stress" -> Glyph.FACE
+    "nap" -> Glyph.MOON
+    "exercise" -> Glyph.WALKER
+    "sick" -> Glyph.HEART
+    else -> Glyph.SPARK
+}
+
 @Composable
 private fun Journal(notes: Notes, viewModel: HomeViewModel) {
     val today = LocalDate.now()
     var back by rememberSaveable { mutableStateOf(0L) }
     val date = today.minusDays(back)
-    Panel {
-        Heading(tr("Journal", "জার্নাল"))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    TintCard {
+        CardHead(tr("Journal", "জার্নাল"), Glyph.SPARK, Palette.Brand, Motion.BREATHE) {
+            val filled = notes.journal.size
+            Pill(tr("$filled days filled", "$filled দিন পূরণ"), Palette.Brand)
+        }
+        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { back += 1 }, enabled = back < 7) { Text("‹") }
-            Text(if (back == 0L) tr("Today", "আজ") else DAY.format(date), Modifier.weight(1f).padding(horizontal = 12.dp))
+            Text(
+                if (back == 0L) tr("Today", "আজ") else DAY.format(date),
+                Modifier.weight(1f), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            )
             OutlinedButton(onClick = { back -= 1 }, enabled = back > 0) { Text("›") }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (Habits.TAGS + Habits.NONE).forEach { tag ->
-                FilterChip(
-                    selected = tag in notes.journal[date].orEmpty(),
-                    onClick = { viewModel.toggleHabit(date, tag) },
-                    label = { Text(habitName(tag)) },
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            (Habits.TAGS + Habits.NONE).chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { tag ->
+                        Habit(tag, tag in notes.journal[date].orEmpty(), Modifier.weight(1f)) { viewModel.toggleHabit(date, tag) }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
 @Composable
+private fun Habit(tag: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .background(if (on) Palette.Brand.copy(alpha = 0.18f) else Color.Transparent)
+            .border(1.dp, if (on) Palette.Brand else Palette.Line, shape)
+            .toggleable(value = on, role = Role.Checkbox, onValueChange = { onClick() })
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlyphIcon(habitGlyph(tag), if (on) Palette.Brand else Palette.Muted, 20.dp)
+        Text(habitName(tag), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+    }
+}
+
+@Composable
 private fun Effects(effects: List<Effect>, notes: Notes) {
-    Panel {
-        Heading(tr("What goes with what", "কোনটার সাথে কী বদলায়"))
+    TintCard {
+        CardHead(tr("What goes with what", "কোনটার সাথে কী বদলায়"), Glyph.PULSE, Palette.Hrv, filled = false)
         if (effects.isEmpty()) {
+            GrowBar(notes.journal.size / (Habits.MIN_DAYS * 2f), Palette.Brand)
             Muted(
                 tr(
                     "Fill in the journal daily. A habit needs ${Habits.MIN_DAYS} days with it and ${Habits.MIN_DAYS} without before anything is shown. ${notes.journal.size} days filled so far.",
@@ -125,11 +190,20 @@ private fun Effects(effects: List<Effect>, notes: Notes) {
     }
 }
 
+private class Series(
+    val name: String,
+    val color: Color,
+    val values: List<Double?>,
+    val unit: String = "",
+    val format: (Double) -> String = { it.roundToInt().toString() },
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Trends(days: List<DaySummary>, profile: Profile) {
     // 0 stands for the current calendar week.
     var length by rememberSaveable { mutableStateOf(7) }
+    var metric by rememberSaveable { mutableStateOf(0) }
     val today = LocalDate.now()
     val weekStart = today.with(TemporalAdjusters.previousOrSame(LocalPrefs.current.weekStart))
     val dates = if (length == 0) {
@@ -141,8 +215,53 @@ private fun Trends(days: List<DaySummary>, profile: Profile) {
     val short = dates.size <= 7
     val labels = dates.mapIndexed { i, date -> if (short || (dates.size - 1 - i) % 7 == 0) date.dayOfMonth.toString() else "" }
 
-    Panel {
-        Heading(tr("Trends", "ধারা"))
+    val all = listOf(
+        Series(tr("Recovery", "রিকভারি"), Palette.Good, dates.map { date ->
+            (RecoveryScore.compute(date, days, profile.sleepNeedMin) as? Recovery.Ready)?.score?.toDouble()
+        }),
+        Series(tr("Sleep", "ঘুম"), Palette.Sleep, dates.map { byDate[it]?.asleepMin?.let { min -> min / 60.0 } }, tr("h", "ঘণ্টা"), ::decimal),
+        Series("HRV", Palette.Hrv, dates.map { byDate[it]?.hrvMs }, "ms"),
+        Series(tr("Sleeping heart", "ঘুমের হার্ট"), Palette.Heart, dates.map { byDate[it]?.sleepHr }, "bpm"),
+        Series(tr("Load", "লোড"), Palette.MoveDeep, dates.map { byDate[it]?.load }, "", ::decimal),
+        Series(tr("Steps", "পদক্ষেপ"), Palette.Move, dates.map { byDate[it]?.steps?.toDouble() }),
+    )
+    val series = all[metric.coerceIn(0, all.lastIndex)]
+
+    TintCard(series.color) {
+        CardHead(tr("Trends", "ধারা"), Glyph.BARS, series.color, filled = false)
+        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            all.forEachIndexed { i, item ->
+                FilterChip(
+                    selected = i == metric,
+                    onClick = { metric = i },
+                    label = { Text(item.name) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = item.color, selectedLabelColor = Palette.OnBrand),
+                )
+            }
+        }
+        val known = series.values.filterNotNull()
+        Row(verticalAlignment = Alignment.Bottom) {
+            BigValue(if (known.isEmpty()) "—" else series.format(known.average()), series.unit, series.color, 34)
+            Text(tr("  average", "  গড়"), Modifier.padding(bottom = 6.dp), color = Palette.Muted, fontSize = 13.sp)
+        }
+        if (known.isEmpty()) {
+            Muted(tr("No data for these days.", "এই দিনগুলোর ডেটা নেই।"))
+        } else {
+            BarChart(
+                series.values, labels, series.color, series.name, showValues = short,
+                // Recovery keeps its status colours, day by day.
+                colors = if (metric == 0) series.values.map { value ->
+                    value?.let {
+                        when {
+                            it >= 67 -> Palette.Good
+                            it >= 34 -> Palette.Warn
+                            else -> Palette.Bad
+                        }
+                    } ?: Palette.Line
+                } else null,
+                format = series.format,
+            )
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(0, 7, 30).forEach {
                 FilterChip(
@@ -152,27 +271,56 @@ private fun Trends(days: List<DaySummary>, profile: Profile) {
                 )
             }
         }
-        @Composable
-        fun chart(
-            name: String,
-            color: androidx.compose.ui.graphics.Color,
-            values: List<Double?>,
-            format: (Double) -> String = { it.roundToInt().toString() },
-        ) {
-            if (values.all { it == null }) return
-            val average = format(values.filterNotNull().average())
-            Muted(tr("$name · average $average", "$name · গড় $average"))
-            BarChart(values, labels, color, name, showValues = short, format = format)
-        }
-        chart(tr("Recovery", "রিকভারি"), Palette.Amber, dates.map { date ->
-            (RecoveryScore.compute(date, days, profile.sleepNeedMin) as? Recovery.Ready)?.score?.toDouble()
-        })
-        chart(tr("Sleep (hours)", "ঘুম (ঘণ্টা)"), Palette.Indigo, dates.map { byDate[it]?.asleepMin?.let { min -> min / 60.0 } }, ::decimal)
-        chart("HRV (ms)", Palette.Mint, dates.map { byDate[it]?.hrvMs })
-        chart(tr("Sleeping heart rate", "ঘুমের হার্ট রেট"), Palette.Coral, dates.map { byDate[it]?.sleepHr })
-        chart(tr("Load", "লোড"), Palette.Coral, dates.map { byDate[it]?.load })
-        chart(tr("Steps", "পদক্ষেপ"), Palette.Amber, dates.map { byDate[it]?.steps?.toDouble() })
         Muted(tr("A missing day stays empty. It is not counted as zero.", "যে দিনের ডেটা নেই সেটা ফাঁকা থাকে, শূন্য ধরা হয় না।"))
+    }
+}
+
+/** A glass that fills as water is logged. The level is full at 2 litres. */
+@Composable
+private fun Water(notes: Notes, viewModel: HomeViewModel) {
+    val today = LocalDate.now()
+    val water = notes.logs.filter { it.type == "water" && dateOf(it) == today }.sumOf { it.value }.roundToInt()
+    val level by animateFloatAsState((water / 2000f).coerceIn(0f, 1f), tween(900), label = "level")
+    val wave = rememberInfiniteTransition(label = "water")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "wave")
+    val color = Palette.Oxygen
+    TintCard(color) {
+        CardHead(tr("Water today", "আজকের পানি"), Glyph.DROP, color, Motion.BOB) {
+            BigValue("$water", "ml", color, 26)
+        }
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Canvas(Modifier.size(52.dp, 72.dp)) {
+                val inset = size.width * 0.14f
+                val glass = Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width, 0f)
+                    lineTo(size.width - inset, size.height)
+                    lineTo(inset, size.height)
+                    close()
+                }
+                if (level > 0f) {
+                    val surface = size.height * (1f - level * 0.92f)
+                    val fill = Path().apply {
+                        moveTo(0f, size.height)
+                        var x = 0f
+                        while (x <= size.width) {
+                            lineTo(x, surface + sin((x / size.width + wave.value) * 2 * PI.toFloat()) * 3.dp.toPx())
+                            x += 4f
+                        }
+                        lineTo(size.width, size.height)
+                        close()
+                    }
+                    clipPath(glass) { drawPath(fill, color) }
+                }
+                drawPath(glass, Palette.Muted, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
+            }
+            Button(
+                onClick = { viewModel.addLog("water", 250.0) },
+                Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Palette.OnBrand),
+            ) { Text("+ 250 ml") }
+            OutlinedButton(onClick = { viewModel.addLog("water", 500.0) }, Modifier.weight(1f)) { Text("+ 500 ml") }
+        }
     }
 }
 
@@ -209,16 +357,10 @@ private fun QuickLog(notes: Notes, viewModel: HomeViewModel) {
     val today = LocalDate.now()
     val prefs = LocalPrefs.current
     val logs = notes.logs.filter { it.type != "period" }
-    val water = logs.filter { it.type == "water" && dateOf(it) == today }.sumOf { it.value }.roundToInt()
     val food = logs.filter { it.type == "food" && dateOf(it) == today }.sumOf { it.value }
 
-    Panel {
-        Heading(tr("Log", "লিখে রাখুন"))
-        Line(tr("Water today", "আজকের পানি"), "$water ml", color = Palette.Indigo)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { viewModel.addLog("water", 250.0) }) { Text("+ 250 ml") }
-            OutlinedButton(onClick = { viewModel.addLog("water", 500.0) }) { Text("+ 500 ml") }
-        }
+    TintCard {
+        CardHead(tr("Log", "লিখে রাখুন"), Glyph.FOOD, Palette.Move, filled = false)
         Line(tr("Food today", "আজকের খাবার"), energyText(food, prefs.energyUnit), tr("Only what you typed in", "শুধু যা লিখেছেন"))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -284,8 +426,8 @@ private fun CyclePanel(notes: Notes, viewModel: HomeViewModel) {
     val today = LocalDate.now()
     val periods = notes.logs.filter { it.type == "period" }
     val estimate = Cycle.estimate(periods.map(::dateOf), today)
-    Panel {
-        Heading(tr("Cycle", "মাসিক চক্র"))
+    TintCard(Palette.Heart) {
+        CardHead(tr("Cycle", "মাসিক চক্র"), Glyph.DROP, Palette.Heart, Motion.BOB)
         if (estimate == null) {
             Muted(tr("Add the day your last period started.", "শেষ মাসিক যেদিন শুরু হয়েছিল সেটা যোগ করুন।"))
         } else {

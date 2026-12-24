@@ -48,3 +48,9 @@ Animations follow the phone's animation-speed setting.
 A profile photo is picked with Android's photo picker (no storage permission) and a small copy is kept
 inside the app. It is part of the Google account backup when that is on, but not of the backup file.
 "Delete all Rytmo data" removes it.
+
+## Colours and charts (0.8)
+
+Ocean navy at night, white by day. Each colour means one thing (see `ui/Theme.kt`): green, amber and
+red are only for status; violet is sleep, pink heart rate, magenta HRV, turquoise oxygen and water,
+orange movement. Sleep, Body, Activity and Insights are laid out as cards with animated charts.

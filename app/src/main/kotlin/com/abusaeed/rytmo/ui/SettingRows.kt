@@ -50,7 +50,7 @@ import com.abusaeed.rytmo.R
 fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, Modifier.padding(start = 6.dp), color = Palette.Mint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, Modifier.padding(start = 6.dp), color = Palette.Brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Column(
             Modifier.fillMaxWidth().clip(shape).background(Palette.Card).border(1.dp, Palette.Line, shape),
             content = content,
@@ -167,17 +167,17 @@ fun <T : Any> FieldsDialog(
 /** The first letter of the name in a circle, or a person icon. */
 @Composable
 fun Avatar(name: String, size: Int, modifier: Modifier = Modifier) {
-    Box(modifier.size(size.dp).clip(CircleShape).background(Palette.MintSoft), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size.dp).clip(CircleShape).background(Palette.BrandSoft), contentAlignment = Alignment.Center) {
         val photo = LocalPhoto.current
         val first = name.trim()
         if (photo != null) {
             Image(photo, tr("Your photo", "আপনার ছবি"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else if (first.isEmpty()) {
-            Icon(painterResource(R.drawable.ic_person), tr("Profile", "প্রোফাইল"), Modifier.size((size * 0.6f).dp), tint = Palette.Mint)
+            Icon(painterResource(R.drawable.ic_person), tr("Profile", "প্রোফাইল"), Modifier.size((size * 0.6f).dp), tint = Palette.Brand)
         } else {
             Text(
                 first.substring(0, first.offsetByCodePoints(0, 1)).uppercase(),
-                color = Palette.Mint,
+                color = Palette.Brand,
                 fontSize = (size * 0.42f).sp,
                 fontWeight = FontWeight.SemiBold,
             )

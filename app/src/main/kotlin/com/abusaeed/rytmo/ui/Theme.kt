@@ -14,26 +14,52 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-/** [dark] is set once, before the screen is built. Changing the theme rebuilds the screen. */
+/**
+ * Ocean navy at night, white by day. Each colour has one meaning: [Good], [Warn] and [Bad] are only
+ * for how something is going, [Brand] only for the app itself, and every other one names a subject.
+ * [dark] is set once, before the screen is built. Changing the theme rebuilds the screen.
+ */
 object Palette {
     var dark = true
 
     private fun pick(night: Long, day: Long) = Color(if (dark) night else day)
 
-    val Bg get() = pick(0xFF061416, 0xFFF3F6F8)
-    val Card get() = pick(0xFF0E2123, 0xFFFFFFFF)
-    val Elevated get() = pick(0xFF16302F, 0xFFE8EDF1)
-    val Line get() = pick(0xFF1F3B3D, 0xFFDAE2E8)
-    val Ink get() = pick(0xFFF2FBFA, 0xFF111A21)
-    val Muted get() = pick(0xFF8FB0AE, 0xFF5B6975)
-    val Mint get() = pick(0xFF3EE6C9, 0xFF0F766E)
-    val OnMint get() = pick(0xFF04201D, 0xFFFFFFFF)
-    val MintSoft get() = pick(0xFF12403B, 0xFFCCF2EC)
-    val Coral get() = pick(0xFFFF7A8A, 0xFFD61F4C)
-    val Indigo get() = pick(0xFFA5B4FC, 0xFF4F46E5)
-    val Amber get() = pick(0xFFFFB84D, 0xFFB45309)
-    val Sky get() = pick(0xFF5EC8FF, 0xFF0369A1)
-    val Pink get() = pick(0xFFFF5F87, 0xFFBE185D)
+    val Bg get() = pick(0xFF04121F, 0xFFF2F6FB)
+    val Card get() = pick(0xFF0C2236, 0xFFFFFFFF)
+    val Elevated get() = pick(0xFF102C45, 0xFFE3ECF5)
+    val Line get() = pick(0xFF1C3450, 0xFFD8E3EE)
+    val Nav get() = pick(0xFF102C45, 0xFFFFFFFF)
+    val NavInk get() = pick(0xFF9DC0DC, 0xFF4F6B82)
+    val Ink get() = pick(0xFFF1F8FF, 0xFF0B2033)
+    val Muted get() = pick(0xFF86A9C4, 0xFF4F6B82)
+
+    val Brand get() = pick(0xFF38BDF8, 0xFF0369A1)
+    val OnBrand get() = pick(0xFF04121F, 0xFFFFFFFF)
+    val BrandSoft get() = pick(0xFF0E3A5C, 0xFFD4ECFA)
+
+    val Good get() = pick(0xFF4ADE80, 0xFF15803D)
+    val Warn get() = pick(0xFFFFC233, 0xFFB45309)
+    val Bad get() = pick(0xFFF87171, 0xFFB91C1C)
+
+    val Sleep get() = pick(0xFFA5B4FC, 0xFF5B4FD6)
+    val Rem get() = pick(0xFFC4B5FD, 0xFF8B7CF6)
+    val Deep get() = pick(0xFF6D6AE8, 0xFF3F36A8)
+    val Awake get() = pick(0xFF94A3B8, 0xFF64748B)
+    val Heart get() = pick(0xFFFF6B9A, 0xFFC2255C)
+    val Hrv get() = pick(0xFFE879F9, 0xFFA21CAF)
+    val Oxygen get() = pick(0xFF2DD4BF, 0xFF0F766E)
+    val Move get() = pick(0xFFFF9F5A, 0xFFC2500C)
+    val MoveDeep get() = pick(0xFFFF7847, 0xFF9A3412)
+    val Energy get() = pick(0xFFA3E635, 0xFF4D7C0F)
+
+    /** Heart rate zones 1 to 5, stronger as the effort rises. */
+    fun zone(number: Int) = when (number) {
+        1 -> pick(0xFFFFD9BD, 0xFFB8660F)
+        2 -> pick(0xFFFFBE8C, 0xFFA8560C)
+        3 -> pick(0xFFFF9F5A, 0xFF96480A)
+        4 -> pick(0xFFFF7F3F, 0xFF833B08)
+        else -> pick(0xFFF2611D, 0xFF6E2F06)
+    }
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -70,9 +96,9 @@ fun RytmoTheme(content: @Composable () -> Unit) {
     val base = if (Palette.dark) darkColorScheme() else lightColorScheme()
     MaterialTheme(
         colorScheme = base.copy(
-            primary = Palette.Mint,
-            onPrimary = Palette.OnMint,
-            secondaryContainer = Palette.MintSoft,
+            primary = Palette.Brand,
+            onPrimary = Palette.OnBrand,
+            secondaryContainer = Palette.BrandSoft,
             onSecondaryContainer = Palette.Ink,
             background = Palette.Bg,
             onBackground = Palette.Ink,

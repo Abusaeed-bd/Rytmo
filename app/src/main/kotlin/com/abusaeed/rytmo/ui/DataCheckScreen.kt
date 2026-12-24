@@ -83,7 +83,7 @@ fun DataCheckScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
         }
 
         if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (state.failed) Panel { Text(stringResource(R.string.check_failed), color = Palette.Amber) }
+        if (state.failed) Panel { Text(stringResource(R.string.check_failed), color = Palette.Warn) }
 
         val day = state.data ?: return@Column
         Button(onClick = { copy(context, DataCheck.report(day, ZoneId.systemDefault())) }, Modifier.fillMaxWidth()) {
@@ -136,7 +136,7 @@ private fun TypePanel(day: DayData, type: DataType) {
             Muted(stringResource(R.string.no_data))
         } else {
             sources.forEach { s ->
-                Text(appName(s.source), color = Palette.Mint, fontSize = 13.sp)
+                Text(appName(s.source), color = Palette.Brand, fontSize = 13.sp)
                 Muted(
                     stringResource(
                         R.string.count_range, s.readings.size.toString(),
@@ -170,7 +170,7 @@ private fun SleepPanel(day: DayData) {
             Muted(stringResource(R.string.no_data))
         }
         day.sleep.sortedBy { it.start }.forEach { session ->
-            Text(appName(session.source), color = Palette.Mint, fontSize = 13.sp)
+            Text(appName(session.source), color = Palette.Brand, fontSize = 13.sp)
             Text(
                 "${DataCheck.time(session.start, zone)} – ${DataCheck.time(session.end, zone)}  " +
                     "(${DataCheck.minutes(session.start, session.end)} min)",

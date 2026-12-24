@@ -134,9 +134,9 @@ fun TodayScreen(
             MetricCard(
                 tr("Sleep", "ঘুম"), score?.let { up(it).toString() } ?: "—", "",
                 asleep?.let { tr("${hm(it)} of ${hm(profile.sleepNeedMin)}", "${hm(it)} / ${hm(profile.sleepNeedMin)}") } ?: none,
-                Palette.Indigo, Modifier.fillMaxWidth(), fraction = score?.let { p * it / 100f },
+                Palette.Sleep, Modifier.fillMaxWidth(), fraction = score?.let { p * it / 100f },
                 onClick = { open(Tab.SLEEP) },
-                icon = { MovingIcon(Glyph.MOON, Palette.Indigo, Motion.SWAY, period = 4000) },
+                icon = { MovingIcon(Glyph.MOON, Palette.Sleep, Motion.SWAY, period = 4000) },
             )
         }
         Rise(2, Modifier.weight(1f)) {
@@ -144,9 +144,9 @@ fun TodayScreen(
             MetricCard(
                 tr("Load", "লোড"), load?.let { decimal(it * p) } ?: "—", "",
                 if (profile.age == 0) tr("Add date of birth", "জন্ম তারিখ দিন") else tr("of 21", "২১-এর মধ্যে"),
-                Palette.Coral, Modifier.fillMaxWidth(), fraction = load?.let { p * (it / 21.0).toFloat() },
+                Palette.MoveDeep, Modifier.fillMaxWidth(), fraction = load?.let { p * (it / 21.0).toFloat() },
                 onClick = { open(Tab.ACTIVITY) },
-                icon = { MovingIcon(Glyph.FLAME, Palette.Coral, Motion.FLICKER, period = 1400) },
+                icon = { MovingIcon(Glyph.FLAME, Palette.MoveDeep, Motion.FLICKER, period = 1400) },
             )
         }
     }
@@ -156,8 +156,8 @@ fun TodayScreen(
             MetricCard(
                 tr("Energy", "এনার্জি"), now?.let { up(it).toString() } ?: "—", "",
                 energy?.let { tr("draft · from ${it.first().second}", "খসড়া · শুরু ${it.first().second}") } ?: tr("draft", "খসড়া"),
-                Palette.Mint, Modifier.fillMaxWidth(), fraction = now?.let { p * it / 100f },
-                icon = { MovingIcon(Glyph.BATTERY, Palette.Mint, Motion.BREATHE, filled = false) },
+                Palette.Energy, Modifier.fillMaxWidth(), fraction = now?.let { p * it / 100f },
+                icon = { MovingIcon(Glyph.BATTERY, Palette.Energy, Motion.BREATHE, filled = false) },
             )
         }
         Rise(4, Modifier.weight(1f)) {
@@ -170,9 +170,9 @@ fun TodayScreen(
                     steps >= goal -> tr("goal ${number(goal.toLong())} reached", "লক্ষ্য ${number(goal.toLong())} পূরণ")
                     else -> tr("${number(goal - steps)} to go", "আর ${number(goal - steps)} বাকি")
                 },
-                Palette.Amber, Modifier.fillMaxWidth(), fraction = steps?.let { p * it / goal.toFloat() },
+                Palette.Move, Modifier.fillMaxWidth(), fraction = steps?.let { p * it / goal.toFloat() },
                 onClick = { open(Tab.ACTIVITY) },
-                icon = { MovingIcon(Glyph.WALKER, Palette.Amber, Motion.BOB, filled = false, period = 900) },
+                icon = { MovingIcon(Glyph.WALKER, Palette.Move, Motion.BOB, filled = false, period = 900) },
             )
         }
     }
@@ -183,12 +183,12 @@ fun TodayScreen(
             MetricCard(
                 tr("Heart rate", "হার্ট রেট"), bpm?.let { up(it).toString() } ?: "—", if (bpm == null) "" else "bpm",
                 latestHeart?.let { tr("at ${clock(it.time)}", "${clock(it.time)}-এ") } ?: none,
-                Palette.Pink, Modifier.fillMaxWidth(),
+                Palette.Heart, Modifier.fillMaxWidth(),
                 onClick = { open(Tab.BODY) },
                 // A new beat speed needs a new animation.
-                icon = { key(beat) { MovingIcon(Glyph.HEART, Palette.Pink, if (bpm == null) Motion.NONE else Motion.BEAT, period = beat) } },
+                icon = { key(beat) { MovingIcon(Glyph.HEART, Palette.Heart, if (bpm == null) Motion.NONE else Motion.BEAT, period = beat) } },
                 extra = {
-                    if (bpm != null) PulseLine(Palette.Pink, Modifier.fillMaxWidth().height(18.dp), 1600)
+                    if (bpm != null) PulseLine(Palette.Heart, Modifier.fillMaxWidth().height(18.dp), 1600)
                     else Spacer(Modifier.height(18.dp))
                 },
             )
@@ -199,9 +199,9 @@ fun TodayScreen(
                 tr("Blood oxygen", "রক্তে অক্সিজেন"), percent?.let { up(it).toString() } ?: "—", if (percent == null) "" else "%",
                 latestOxygen?.let { tr("at ${clock(it.time)}", "${clock(it.time)}-এ") }
                     ?: if (percent != null) tr("last night", "গত রাতে") else none,
-                Palette.Sky, Modifier.fillMaxWidth(), fraction = percent?.let { p * it / 100f },
+                Palette.Oxygen, Modifier.fillMaxWidth(), fraction = percent?.let { p * it / 100f },
                 onClick = { open(Tab.BODY) },
-                icon = { MovingIcon(Glyph.DROP, Palette.Sky, Motion.BOB, period = 1800) },
+                icon = { MovingIcon(Glyph.DROP, Palette.Oxygen, Motion.BOB, period = 1800) },
             )
         }
     }
@@ -218,13 +218,13 @@ fun TodayScreen(
             centre = latestHeart?.value?.roundToInt()?.toString() ?: "—",
             centreLabel = tr("latest bpm", "শেষ bpm"),
             fraction = 0f,
-            color = Palette.Coral,
+            color = Palette.Heart,
             description = tr("Your day on a 24 hour clock", "২৪ ঘণ্টার ঘড়িতে আপনার দিন"),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Legend(Palette.Coral, tr("Heart rate", "হার্ট রেট"))
-            Legend(Palette.Indigo, tr("Sleep", "ঘুম"))
-            Legend(Palette.Amber, tr("Exercise", "ব্যায়াম"))
+            Legend(Palette.Heart, tr("Heart rate", "হার্ট রেট"))
+            Legend(Palette.Sleep, tr("Sleep", "ঘুম"))
+            Legend(Palette.Move, tr("Exercise", "ব্যায়াম"))
         }
     }
 
@@ -245,11 +245,11 @@ fun TodayScreen(
 @Composable
 fun recoveryWord(recovery: Recovery): Pair<String, Color> = when (recovery) {
     is Recovery.Ready -> when (recovery.band) {
-        Band.GOOD -> tr("Good", "ভালো") to Palette.Mint
-        Band.MODERATE -> tr("Fair", "মাঝারি") to Palette.Amber
-        Band.LOW -> tr("Low", "কম") to Palette.Coral
+        Band.GOOD -> tr("Good", "ভালো") to Palette.Good
+        Band.MODERATE -> tr("Fair", "মাঝারি") to Palette.Warn
+        Band.LOW -> tr("Low", "কম") to Palette.Bad
     }
-    is Recovery.Calibrating -> tr("Learning you", "শিখছি") to Palette.Amber
+    is Recovery.Calibrating -> tr("Learning you", "শিখছি") to Palette.Warn
     is Recovery.Missing -> tr("No score", "স্কোর নেই") to Palette.Muted
 }
 
@@ -262,9 +262,9 @@ fun VitalLine(name: String, unit: String, vital: Vital, onClick: () -> Unit) {
 
 @Composable
 fun vitalWord(vital: Vital): Pair<String, Color> = when (vital.status) {
-    VitalStatus.IN_RANGE -> tr("In your usual range", "আপনার স্বাভাবিক সীমায়") to Palette.Mint
-    VitalStatus.ABOVE -> tr("Above your usual", "স্বাভাবিকের চেয়ে বেশি") to Palette.Amber
-    VitalStatus.BELOW -> tr("Below your usual", "স্বাভাবিকের চেয়ে কম") to Palette.Amber
+    VitalStatus.IN_RANGE -> tr("In your usual range", "আপনার স্বাভাবিক সীমায়") to Palette.Good
+    VitalStatus.ABOVE -> tr("Above your usual", "স্বাভাবিকের চেয়ে বেশি") to Palette.Warn
+    VitalStatus.BELOW -> tr("Below your usual", "স্বাভাবিকের চেয়ে কম") to Palette.Warn
     VitalStatus.LEARNING -> tr(
         "Learning your range: ${vital.nights}/${HealthMonitor.MIN_NIGHTS} nights",
         "সীমা শিখছি: ${vital.nights}/${HealthMonitor.MIN_NIGHTS} রাত",

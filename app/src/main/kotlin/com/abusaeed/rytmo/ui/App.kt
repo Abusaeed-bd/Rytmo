@@ -3,7 +3,6 @@ package com.abusaeed.rytmo.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -118,15 +117,13 @@ private fun Screens(
             ) {
                 if (page == Page.TABS && tab == Tab.TODAY) {
                     Greeting(profile.name) { page = Page.SETTINGS }
+                } else if (page == Page.TABS) {
+                    ScreenHeader(tab, profile.name) { page = Page.SETTINGS }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Color.Unspecified)
+                        Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Palette.Brand)
                         Spacer(Modifier.width(10.dp))
                         Text("RYTMO", fontWeight = FontWeight.SemiBold, letterSpacing = 5.sp)
-                        Spacer(Modifier.weight(1f))
-                        if (page == Page.TABS) {
-                            Avatar(profile.name, 40, Modifier.clickable { page = Page.SETTINGS })
-                        }
                     }
                 }
 
@@ -166,7 +163,7 @@ private fun Screens(
                         Phase.READY -> {
                             if (state.syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
                             else state.syncedAt?.let { Muted(tr("Updated ${clock(it)}", "আপডেট ${clock(it)}")) }
-                            if (state.failed) Panel { Text(tr("Could not read the data. Showing what is saved.", "ডেটা পড়া যায়নি। জমানো ডেটা দেখাচ্ছে।"), color = Palette.Amber) }
+                            if (state.failed) Panel { Text(tr("Could not read the data. Showing what is saved.", "ডেটা পড়া যায়নি। জমানো ডেটা দেখাচ্ছে।"), color = Palette.Warn) }
                             if (state.partialPermission) {
                                 Panel {
                                     Muted(tr("Some data types are not allowed, so they show as missing.", "কিছু ডেটার অনুমতি নেই, তাই সেগুলো দেখাচ্ছে না।"))

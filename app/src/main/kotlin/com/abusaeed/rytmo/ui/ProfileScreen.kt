@@ -200,10 +200,10 @@ private fun Account(profile: Profile, viewModel: HomeViewModel) {
                 Text(if (hasPhoto) tr("Change photo", "ছবি বদলান") else tr("Add your photo", "নিজের ছবি দিন"))
             }
             if (hasPhoto) {
-                TextButton(onClick = viewModel::removePhoto) { Text(tr("Remove", "সরান"), color = Palette.Coral) }
+                TextButton(onClick = viewModel::removePhoto) { Text(tr("Remove", "সরান"), color = Palette.Bad) }
             }
         }
-        if (photoFailed) Text(tr("Could not use that picture.", "ছবিটা নেওয়া গেল না।"), color = Palette.Amber, fontSize = 13.sp)
+        if (photoFailed) Text(tr("Could not use that picture.", "ছবিটা নেওয়া গেল না।"), color = Palette.Warn, fontSize = 13.sp)
         Text(profile.name.ifEmpty { tr("Your profile", "আপনার প্রোফাইল") }, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         if (profile.googleEmail.isNotEmpty()) {
             Muted(profile.googleEmail)
@@ -225,7 +225,7 @@ private fun Account(profile: Profile, viewModel: HomeViewModel) {
             ) { Text(tr("Sign in with Google", "Google দিয়ে login করুন")) }
             if (clientId.isEmpty()) Muted(tr("Google sign-in is not set up yet.", "Google login এখনো চালু করা হয়নি।"))
         }
-        problem?.let { Text(tr("Sign-in did not finish: $it", "Login হয়নি: $it"), color = Palette.Amber, fontSize = 13.sp) }
+        problem?.let { Text(tr("Sign-in did not finish: $it", "Login হয়নি: $it"), color = Palette.Warn, fontSize = 13.sp) }
     }
     Muted(
         tr(

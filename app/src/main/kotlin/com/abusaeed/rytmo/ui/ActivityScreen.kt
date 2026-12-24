@@ -2,7 +2,11 @@ package com.abusaeed.rytmo.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -12,7 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,110 +37,170 @@ fun ActivityScreen(state: HomeState, profile: Profile, openProfile: () -> Unit) 
     val heart = Sources.preferred(readings(DataType.HEART_RATE))
     val max = Load.maxHeartRate(profile.age)
     val rest = Load.restingHeartRate(state.days, LocalDate.now())
+    val load = if (max != null && rest != null) Load.compute(heart, max, rest) else null
     val prefs = LocalPrefs.current
 
-    Title(tr("Activity", "অ্যাক্টিভিটি"))
+    // Each app counts steps on its own; one is shown at a time and they are never added up.
+    val stepSamples = readings(DataType.STEPS)
+    val bySource = stepSamples.groupBy { it.source }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val source = chosen?.takeIf { it in bySource } ?: Sources.preferredTotal(stepSamples).firstOrNull()?.source
+    val list = source?.let { bySource.getValue(it) }.orEmpty()
+    val steps = if (source == null) null else list.sumOf { it.value }.toLong()
+    val goal = profile.stepGoal
 
-    Panel {
-        Heading(tr("Load, 0–21 (draft)", "লোড, ০–২১ (খসড়া)"))
-        val result = if (max != null && rest != null) Load.compute(heart, max, rest) else null
-        if (max == null) {
-            Muted(tr("Heart rate zones depend on your age.", "হার্ট রেট জোন বয়সের ওপর নির্ভর করে।"))
-            Button(onClick = openProfile) { Text(tr("Add your date of birth", "জন্ম তারিখ দিন")) }
-        } else if (rest == null) {
-            Muted(tr("Needs one night of sleep with the band first.", "আগে ব্যান্ড পরে এক রাত ঘুমাতে হবে।"))
-        } else if (result == null) {
-            Muted(tr("No heart rate readings today.", "আজ হার্ট রেটের রিডিং নেই।"))
-        } else {
-            Text(decimal(result.load), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Palette.Coral)
-            Bar((result.load / Load.SCALE).toFloat(), Palette.Coral)
-            (5 downTo 1).forEach { zoneNumber ->
-                val low = Load.lowerBound(zoneNumber, max, rest).roundToInt()
-                Line(
-                    tr("Zone $zoneNumber", "জোন $zoneNumber"),
-                    hm(result.zoneMinutes[zoneNumber - 1]),
-                    tr("from $low bpm", "$low bpm থেকে"),
+    Rise(0) {
+        TintCard(Palette.Move) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Rings(
+                    listOf(
+                        (steps?.let { it / goal.toFloat() } ?: 0f) to Palette.Move,
+                        (load?.let { (it.load / Load.SCALE).toFloat() } ?: 0f) to Palette.MoveDeep,
+                    ),
+                    130.dp,
+                    tr("Steps and load today", "আজকের পদক্ষেপ ও লোড"),
+                ) { MovingIcon(Glyph.WALKER, Palette.Move, Motion.BOB, filled = false, period = 800) }
+                Column(Modifier.weight(1f)) {
+                    Text(steps?.let(::number) ?: "—", color = Palette.Move, fontFamily = NumberFont, fontWeight = FontWeight.Bold, fontSize = 32.sp, maxLines = 1)
+                    Muted(tr("steps · goal ${number(goal.toLong())}", "পদক্ষেপ · লক্ষ্য ${number(goal.toLong())}"))
+                    Text(
+                        load?.let { decimal(it.load) } ?: "—",
+                        Modifier.padding(top = 6.dp),
+                        color = Palette.MoveDeep, fontFamily = NumberFont, fontWeight = FontWeight.Bold, fontSize = 32.sp,
+                    )
+                    Muted(tr("load, of 21 (draft)", "লোড, ২১-এর মধ্যে (খসড়া)"))
+                }
+            }
+        }
+    }
+
+    val kcal = Sources.preferredTotal(readings(DataType.ACTIVE_KCAL))
+    val distance = Sources.preferredTotal(readings(DataType.DISTANCE))
+    Rise(1) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile(
+                tr("Active calories", "অ্যাক্টিভ ক্যালরি"), Glyph.FLAME, Palette.MoveDeep, Motion.FLICKER,
+                if (kcal.isEmpty()) "—" else energyText(kcal.sumOf { it.value }, prefs.energyUnit),
+                kcal.firstOrNull()?.let { appName(it.source) } ?: tr("No data", "ডেটা নেই"),
+                Modifier.weight(1f),
+            )
+            Tile(
+                tr("Distance", "দূরত্ব"), Glyph.WALKER, Palette.Move, Motion.BOB,
+                if (distance.isEmpty()) "—" else distanceText(distance.sumOf { it.value }, prefs.distanceUnit),
+                distance.firstOrNull()?.let { appName(it.source) } ?: tr("No data", "ডেটা নেই"),
+                Modifier.weight(1f),
+            )
+        }
+    }
+
+    Sources.preferred(readings(DataType.EXERCISE)).sortedByDescending { it.time }.forEach { session ->
+        Rise(2) { Exercise(session, heart) }
+    }
+
+    Rise(3) {
+        TintCard {
+            CardHead(tr("Heart rate zones", "হার্ট রেট জোন"), Glyph.HEART, Palette.Move, Motion.BEAT, period = 900)
+            if (max == null) {
+                Muted(tr("Heart rate zones depend on your age.", "হার্ট রেট জোন বয়সের ওপর নির্ভর করে।"))
+                Button(onClick = openProfile) { Text(tr("Add your date of birth", "জন্ম তারিখ দিন")) }
+            } else if (rest == null) {
+                Muted(tr("Needs one night of sleep with the band first.", "আগে ব্যান্ড পরে এক রাত ঘুমাতে হবে।"))
+            } else if (load == null) {
+                Muted(tr("No heart rate readings today.", "আজ হার্ট রেটের রিডিং নেই।"))
+            } else {
+                val longest = load.zoneMinutes.max().coerceAtLeast(1)
+                (5 downTo 1).forEach { zoneNumber ->
+                    val low = Load.lowerBound(zoneNumber, max, rest).roundToInt()
+                    val minutes = load.zoneMinutes[zoneNumber - 1]
+                    Column(Modifier.padding(top = 10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                            Text(tr("Zone $zoneNumber", "জোন $zoneNumber"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("  from $low bpm", "  $low bpm থেকে"), Modifier.weight(1f), color = Palette.Muted, fontSize = 11.sp)
+                            Text(hm(minutes), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        }
+                        GrowBar(minutes / longest.toFloat(), Palette.zone(zoneNumber), 8.dp)
+                    }
+                }
+                Muted(
+                    tr(
+                        "Zones start from your sleeping heart rate (${rest.roundToInt()} bpm), so sitting and light movement do not count.",
+                        "জোন আপনার ঘুমের হার্ট রেট (${rest.roundToInt()} bpm) থেকে ধরা হয়, তাই বসে থাকা বা হালকা নড়াচড়া গোনা হয় না।",
+                    ),
                 )
             }
-            Muted(
-                tr(
-                    "Zones start from your sleeping heart rate (${rest.roundToInt()} bpm), so sitting and light movement do not count.",
-                    "জোন আপনার ঘুমের হার্ট রেট (${rest.roundToInt()} bpm) থেকে ধরা হয়, তাই বসে থাকা বা হালকা নড়াচড়া গোনা হয় না।",
-                ),
-            )
         }
     }
 
     if (max != null && rest != null) {
         val periods = Load.activePeriods(heart, max, rest)
-        Panel {
-            Heading(tr("Raised heart rate", "হার্ট রেট বেশি ছিল"))
-            if (periods.isEmpty()) Muted(tr("No stretch of 10 minutes or more today.", "আজ ১০ মিনিট বা বেশি এমন সময় নেই।"))
-            periods.forEach {
-                Line(
-                    "${clock(it.start)} – ${clock(it.end)}",
-                    "${it.averageHr} bpm",
-                    tr("highest ${it.maxHr}", "সর্বোচ্চ ${it.maxHr}"),
-                )
+        Rise(4) {
+            TintCard {
+                CardHead(tr("Raised heart rate", "হার্ট রেট বেশি ছিল"), Glyph.BOLT, Palette.Heart, Motion.BREATHE)
+                if (periods.isEmpty()) Muted(tr("No stretch of 10 minutes or more today.", "আজ ১০ মিনিট বা বেশি এমন সময় নেই।"))
+                periods.forEach {
+                    Line(
+                        "${clock(it.start)} – ${clock(it.end)}",
+                        "${it.averageHr} bpm",
+                        tr("highest ${it.maxHr}", "সর্বোচ্চ ${it.maxHr}"),
+                    )
+                }
+                Muted(tr("Probably exercise or heavy work. Telling walking, running and cycling apart comes later.", "সম্ভবত ব্যায়াম বা ভারী কাজ। হাঁটা, দৌড় আর সাইকেল আলাদা করা পরে যোগ হবে।"))
             }
-            Muted(tr("Probably exercise or heavy work. Telling walking, running and cycling apart comes later.", "সম্ভবত ব্যায়াম বা ভারী কাজ। হাঁটা, দৌড় আর সাইকেল আলাদা করা পরে যোগ হবে।"))
         }
     }
 
-    Steps(readings(DataType.STEPS), zone, profile.stepGoal)
-
-    Panel {
-        Heading(tr("Today", "আজ"))
-        Sources.preferred(readings(DataType.EXERCISE)).forEach {
-            Line(tr("Exercise", "ব্যায়াম"), tr("${it.value.roundToInt()} min", "${it.value.roundToInt()} মিনিট"), "${clock(it.time)} · ${appName(it.source)}")
+    Rise(5) {
+        TintCard {
+            CardHead(tr("Steps by hour", "ঘণ্টাভিত্তিক পদক্ষেপ"), Glyph.WALKER, Palette.Move, Motion.BOB, filled = false, period = 800)
+            if (source == null) {
+                Muted(tr("No data", "ডেটা নেই"))
+            } else {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    bySource.forEach { (name, records) ->
+                        FilterChip(
+                            selected = name == source,
+                            onClick = { chosen = name },
+                            label = { Text("${appName(name)} ${number(records.sumOf { it.value }.toLong())}") },
+                        )
+                    }
+                }
+                val byHour = list.groupBy { it.time.atZone(zone).hour }
+                BarChart(
+                    (0..23).map { hour -> byHour[hour]?.sumOf { it.value } },
+                    (0..23).map { if (it % 6 == 0) "$it" else "" },
+                    Palette.Move,
+                    tr("Steps by hour", "ঘণ্টাভিত্তিক পদক্ষেপ"),
+                )
+                Muted(tr("Each app counts separately. They are never added together.", "প্রতিটা অ্যাপ আলাদা গোনে। কখনো যোগ করা হয় না।"))
+            }
         }
-        val kcal = Sources.preferredTotal(readings(DataType.ACTIVE_KCAL))
-        val distance = Sources.preferredTotal(readings(DataType.DISTANCE))
-        Line(
-            tr("Active calories", "অ্যাক্টিভ ক্যালরি"),
-            if (kcal.isEmpty()) "—" else energyText(kcal.sumOf { it.value }, prefs.energyUnit),
-            kcal.firstOrNull()?.let { appName(it.source) },
-        )
-        Line(
-            tr("Distance", "দূরত্ব"),
-            if (distance.isEmpty()) "—" else distanceText(distance.sumOf { it.value }, prefs.distanceUnit),
-            distance.firstOrNull()?.let { appName(it.source) },
-        )
     }
 }
 
 @Composable
-private fun Steps(samples: List<Sample>, zone: ZoneId, goal: Int) {
-    val bySource = samples.groupBy { it.source }
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    Panel {
-        Heading(tr("Steps", "পদক্ষেপ"))
-        if (bySource.isEmpty()) {
-            Muted(tr("No data", "ডেটা নেই"))
-            return@Panel
+private fun Tile(title: String, glyph: String, color: Color, motion: Motion, value: String, sub: String, modifier: Modifier) {
+    TintCard(color, modifier) {
+        CardHead(title, glyph, color, motion, filled = glyph == Glyph.FLAME, period = 800)
+        Text(value, Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, maxLines = 1)
+        Muted(sub)
+    }
+}
+
+/** One recorded session, with the heart rate measured while it lasted. */
+@Composable
+private fun Exercise(session: Sample, heart: List<Sample>) {
+    val end = session.time.plusSeconds((session.value * 60).toLong())
+    val during = heart.filter { !it.time.isBefore(session.time) && !it.time.isAfter(end) }.sortedBy { it.time }
+    TintCard(Palette.Move) {
+        CardHead(tr("Exercise", "ব্যায়াম"), Glyph.WALKER, Palette.Move, Motion.BOB, filled = false, period = 800) {
+            BigValue("${session.value.roundToInt()}", tr("min", "মিনিট"), Palette.Move, 26)
         }
-        val source = chosen?.takeIf { it in bySource } ?: Sources.preferredTotal(samples).first().source
-        val list = bySource.getValue(source)
-        val total = list.sumOf { it.value }.toLong()
-        Text(number(total), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Palette.Amber)
-        Bar(total / goal.toFloat(), Palette.Amber)
-        Muted(tr("Goal ${number(goal.toLong())}", "লক্ষ্য ${number(goal.toLong())}"))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            bySource.forEach { (name, records) ->
-                FilterChip(
-                    selected = name == source,
-                    onClick = { chosen = name },
-                    label = { Text("${appName(name)} ${number(records.sumOf { it.value }.toLong())}") },
-                )
+        Muted("${clock(session.time)} · ${appName(session.source)}")
+        if (during.size >= 2) {
+            Row(Modifier.padding(vertical = 4.dp)) {
+                Pill(tr("Average ${during.map { it.value }.average().roundToInt()} bpm", "গড় ${during.map { it.value }.average().roundToInt()} bpm"), Palette.Heart)
             }
+            TimeChart(during.map { it.time to it.value }, session.time, end, listOf(80, 120), Palette.Heart, tr("Heart rate", "হার্ট রেট"), peaks = 0)
         }
-        val byHour = list.groupBy { it.time.atZone(zone).hour }
-        BarChart(
-            (0..23).map { hour -> byHour[hour]?.sumOf { it.value } },
-            (0..23).map { if (it % 6 == 0) "$it" else "" },
-            Palette.Amber,
-            tr("Steps by hour", "ঘণ্টাভিত্তিক পদক্ষেপ"),
-        )
-        Muted(tr("Each app counts separately. They are never added together.", "প্রতিটা অ্যাপ আলাদা গোনে। কখনো যোগ করা হয় না।"))
     }
 }

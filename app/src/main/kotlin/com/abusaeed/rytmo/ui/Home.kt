@@ -99,7 +99,7 @@ fun Greeting(name: String, onProfile: () -> Unit) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        Avatar(name, 50, Modifier.clip(CircleShape).border(2.dp, Palette.Mint, CircleShape).clickable(onClick = onProfile))
+        Avatar(name, 50, Modifier.clip(CircleShape).border(2.dp, Palette.Brand, CircleShape).clickable(onClick = onProfile))
     }
 }
 
@@ -115,6 +115,12 @@ object Glyph {
     const val WALKER = "M11 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 8l-2 6 3 3v5M11 14l-3 7M12 9l-4 2v3M13 9l3 3h3"
     const val HEART = "M12 21S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 15 12 21 12 21z"
     const val DROP = "M12 2.5S5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-7-12.5-7-12.5z"
+    const val CLOCK = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 7v5l3 2"
+    const val CUP = "M5 8h12v7a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"
+    const val FOOD = "M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1-3 4-3 8h3v10"
+    const val PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2"
+    const val LOCK = "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"
+    const val FACE = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM8.5 16c2-2.5 5-2.5 7 0M9 9.5h.01M15 9.5h.01"
     const val SPARK = "M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 15l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"
 }
 
@@ -260,7 +266,7 @@ fun ScoreRing(fraction: Float, centre: String, label: String, word: String, colo
                     Modifier.clip(CircleShape).background(color.copy(alpha = 0.16f)).padding(horizontal = 16.dp, vertical = 4.dp),
                     color = color, fontSize = fixed(14.dp), lineHeight = fixed(20.dp), fontWeight = FontWeight.Bold,
                 )
-                PulseLine(Palette.Mint, Modifier.padding(top = 6.dp).size(132.dp, 34.dp))
+                PulseLine(Palette.Brand, Modifier.padding(top = 6.dp).size(132.dp, 34.dp))
             }
         }
     }
@@ -291,11 +297,11 @@ fun AdviceCard(text: String) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Mint), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Brand), contentAlignment = Alignment.Center) {
             val transition = rememberInfiniteTransition(label = "spark")
             val step by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1300), RepeatMode.Reverse), label = "spark")
             GlyphIcon(
-                Glyph.SPARK, Palette.OnMint, 22.dp,
+                Glyph.SPARK, Palette.OnBrand, 22.dp,
                 Modifier.graphicsLayer {
                     alpha = 0.55f + 0.45f * step
                     scaleX = 1f + 0.08f * step
@@ -376,7 +382,7 @@ fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
         val wide = min(136.dp, maxWidth - 16.dp - item * (Tab.entries.size - 1))
         val shape = RoundedCornerShape(34.dp)
         Row(
-            Modifier.fillMaxWidth().clip(shape).background(Palette.Elevated).border(1.dp, Palette.Line, shape).padding(8.dp),
+            Modifier.fillMaxWidth().clip(shape).background(Palette.Nav).border(1.dp, Palette.Line, shape).padding(8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -387,8 +393,8 @@ fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
                     spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
                     label = "width",
                 )
-                val background by animateColorAsState(if (on) Palette.Mint else Palette.Mint.copy(alpha = 0f), label = "background")
-                val content = if (on) Palette.OnMint else Palette.Muted
+                val background by animateColorAsState(if (on) Palette.Brand else Palette.Brand.copy(alpha = 0f), label = "background")
+                val content = if (on) Palette.OnBrand else Palette.NavInk
                 val name = tr(tab.en, tab.bn)
                 Row(
                     Modifier

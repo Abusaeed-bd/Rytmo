@@ -90,7 +90,7 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
                     FileResult.FAILED -> tr("That did not work. Check the file and try again.", "হয়নি। ফাইলটা দেখে আবার চেষ্টা করুন।")
                 },
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                color = if (it == FileResult.FAILED) Palette.Amber else Palette.Mint,
+                color = if (it == FileResult.FAILED) Palette.Warn else Palette.Brand,
             )
         }
     }
@@ -104,7 +104,7 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
         Divide()
         SwitchRow(tr("Block screenshots and previews", "screenshot ও preview আটকান"), privacy.hideScreen, viewModel::setHideScreen)
         Divide()
-        SettingRow(tr("Delete all Rytmo data", "Rytmo-র সব ডেটা মুছুন"), color = Palette.Coral, onClick = { deleting = true })
+        SettingRow(tr("Delete all Rytmo data", "Rytmo-র সব ডেটা মুছুন"), color = Palette.Bad, onClick = { deleting = true })
     }
 
     if (deleting) {
@@ -125,7 +125,7 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
                 TextButton(onClick = {
                     deleting = false
                     viewModel.deleteEverything()
-                }) { Text(tr("Delete", "মুছুন"), color = Palette.Coral) }
+                }) { Text(tr("Delete", "মুছুন"), color = Palette.Bad) }
             },
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Cancel", "বাতিল")) } },
         )

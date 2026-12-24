@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
             .fillMaxWidth()
@@ -40,7 +40,7 @@ fun Muted(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Bar(fraction: Float, color: Color = Palette.Mint) {
+fun Bar(fraction: Float, color: Color = Palette.Brand) {
     val shape = RoundedCornerShape(9.dp)
     Box(Modifier.fillMaxWidth().height(6.dp).clip(shape).background(Palette.Elevated)) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(color))
