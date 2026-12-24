@@ -4,20 +4,27 @@ import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import com.abusaeed.rytmo.domain.DataType
+import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.RawData
 import com.abusaeed.rytmo.domain.Sample
 import com.abusaeed.rytmo.domain.SleepSession
 import com.abusaeed.rytmo.domain.StageSpan
 import com.abusaeed.rytmo.domain.StageType
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.reflect.KClass
 
 /** Read-only access to Health Connect. Rytmo never writes or deletes records. */
@@ -31,6 +38,9 @@ class HealthSource(private val context: Context) {
         HealthPermission.getReadPermission(SleepSessionRecord::class),
         HealthPermission.getReadPermission(StepsRecord::class),
         HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class),
+        HealthPermission.getReadPermission(RestingHeartRateRecord::class),
+        HealthPermission.getReadPermission(DistanceRecord::class),
+        HealthPermission.getReadPermission(ExerciseSessionRecord::class),
     )
 
     /** History lets the first import go back further than 30 days. */
@@ -62,15 +72,72 @@ class HealthSource(private val context: Context) {
         activeKcal = readIfGranted(granted, ActiveCaloriesBurnedRecord::class, from, to).map {
             Sample(it.startTime, it.energy.inKilocalories, it.metadata.dataOrigin.packageName)
         },
-        sleep = readIfGranted(granted, SleepSessionRecord::class, from, to).map { record ->
+        sleep = sleepSessions(granted, from, to),
+    )
+
+    /** One local day exactly as stored, for the data check screen. */
+    suspend fun day(granted: Set<String>, date: LocalDate, zone: ZoneId): DayData {
+        val from = date.atStartOfDay(zone).toInstant()
+        val to = minOf(date.plusDays(1).atStartOfDay(zone).toInstant(), Instant.now())
+        fun Instant.inDay() = !isBefore(from) && isBefore(to)
+
+        val readings = mapOf(
+            DataType.HEART_RATE to heartRate(granted, from, to).filter { it.time.inDay() },
+            DataType.HRV to readIfGranted(granted, HeartRateVariabilityRmssdRecord::class, from, to).map {
+                Sample(it.time, it.heartRateVariabilityMillis, it.metadata.dataOrigin.packageName)
+            },
+            DataType.SPO2 to readIfGranted(granted, OxygenSaturationRecord::class, from, to).map {
+                Sample(it.time, it.percentage.value, it.metadata.dataOrigin.packageName)
+            },
+            DataType.RESTING_HR to readIfGranted(granted, RestingHeartRateRecord::class, from, to).map {
+                Sample(it.time, it.beatsPerMinute.toDouble(), it.metadata.dataOrigin.packageName)
+            },
+            DataType.STEPS to readIfGranted(granted, StepsRecord::class, from, to).map {
+                Sample(it.startTime, it.count.toDouble(), it.metadata.dataOrigin.packageName)
+            },
+            DataType.DISTANCE to readIfGranted(granted, DistanceRecord::class, from, to).map {
+                Sample(it.startTime, it.distance.inMeters, it.metadata.dataOrigin.packageName)
+            },
+            DataType.ACTIVE_KCAL to readIfGranted(granted, ActiveCaloriesBurnedRecord::class, from, to).map {
+                Sample(it.startTime, it.energy.inKilocalories, it.metadata.dataOrigin.packageName)
+            },
+            DataType.EXERCISE to readIfGranted(granted, ExerciseSessionRecord::class, from, to).map {
+                val minutes = (it.endTime.epochSecond - it.startTime.epochSecond) / 60.0
+                Sample(it.startTime, minutes, it.metadata.dataOrigin.packageName)
+            },
+        )
+        // A night belongs to the day it ends on, so look back to the previous noon.
+        val sleepFrom = date.minusDays(1).atTime(12, 0).atZone(zone).toInstant()
+        val sleep = sleepSessions(granted, sleepFrom, to).filter { it.end.atZone(zone).toLocalDate() == date }
+
+        val records = mapOf(
+            DataType.HEART_RATE to HeartRateRecord::class,
+            DataType.HRV to HeartRateVariabilityRmssdRecord::class,
+            DataType.SPO2 to OxygenSaturationRecord::class,
+            DataType.RESTING_HR to RestingHeartRateRecord::class,
+            DataType.STEPS to StepsRecord::class,
+            DataType.DISTANCE to DistanceRecord::class,
+            DataType.ACTIVE_KCAL to ActiveCaloriesBurnedRecord::class,
+            DataType.EXERCISE to ExerciseSessionRecord::class,
+        )
+        return DayData(
+            date = date,
+            readings = readings,
+            sleep = sleep,
+            notAllowed = records.filterValues { HealthPermission.getReadPermission(it) !in granted }.keys,
+            sleepAllowed = HealthPermission.getReadPermission(SleepSessionRecord::class) in granted,
+        )
+    }
+
+    private suspend fun sleepSessions(granted: Set<String>, from: Instant, to: Instant): List<SleepSession> =
+        readIfGranted(granted, SleepSessionRecord::class, from, to).map { record ->
             SleepSession(
                 start = record.startTime,
                 end = record.endTime,
                 stages = record.stages.map { StageSpan(it.startTime, it.endTime, stageType(it.stage)) },
                 source = record.metadata.dataOrigin.packageName,
             )
-        },
-    )
+        }
 
     private suspend fun heartRate(granted: Set<String>, from: Instant, to: Instant): List<Sample> =
         readIfGranted(granted, HeartRateRecord::class, from, to).flatMap { record ->

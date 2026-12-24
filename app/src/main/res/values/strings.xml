@@ -8,7 +8,7 @@
     <string name="sync_failed">Could not read the data. Showing what is already saved.</string>
     <string name="unavailable">Health Connect is not available on this phone, or it needs an update.</string>
     <string name="permission_title">Allow Health Connect</string>
-    <string name="permission_body">Rytmo reads your heart rate, HRV, SpO₂, sleep, steps and active calories. It only reads, and the data stays on this phone.</string>
+    <string name="permission_body">Rytmo reads your heart rate, HRV, SpO₂, sleep, steps, distance, exercise and active calories. It only reads, and the data stays on this phone.</string>
     <string name="permission_button">Allow access</string>
     <string name="partial_permission">Some data types are not allowed, so they show as missing.</string>
     <string name="open_health_connect">Open Health Connect</string>
@@ -44,4 +44,28 @@
     <string name="duration">%1$sh %2$sm</string>
     <string name="privacy_title">How Rytmo uses your health data</string>
     <string name="privacy_body">Rytmo only reads from Health Connect, to show your trends and work out scores. Daily summaries are saved on this phone. The app has no internet permission, so nothing is sent anywhere. It does not diagnose any condition.</string>
+    <string name="data_check">Data check</string>
+    <string name="back">Back</string>
+    <string name="copy_report">Copy report</string>
+    <string name="copied">Copied. Paste it wherever you want to compare.</string>
+    <string name="check_note">Exactly what Health Connect returns. Compare it with Kstyle.</string>
+    <string name="check_failed">Could not read this day.</string>
+    <string name="not_allowed">Not allowed</string>
+    <string name="no_data">No data</string>
+    <string name="show_readings">Show readings</string>
+    <string name="hide_readings">Hide</string>
+    <string name="allow_more">Allow missing access</string>
+    <string name="type_heart_rate">Heart rate</string>
+    <string name="type_hrv">HRV</string>
+    <string name="type_spo2">SpO₂</string>
+    <string name="type_resting">Resting HR (as the app writes it)</string>
+    <string name="type_steps">Steps</string>
+    <string name="type_distance">Distance</string>
+    <string name="type_kcal">Active calories</string>
+    <string name="type_exercise">Exercise</string>
+    <string name="stats">min %1$s · avg %2$s · max %3$s</string>
+    <string name="total">total %1$s</string>
+    <string name="count_range">%1$s readings · %2$s – %3$s</string>
+    <string name="kstyle_only_title">Not available through Health Connect</string>
+    <string name="kstyle_only">Stress, Body Battery, Body Load and Kstyle’s own scores. Stress needs a direct band link; the scores we can work out ourselves.</string>
 </resources>

@@ -5,6 +5,7 @@ local.properties
 *.iml
 *.apk
 *.keystore
+debug-key/
 *.jks
 # never commit real health data or device logs
 *.log

@@ -8,9 +8,12 @@ import androidx.lifecycle.viewModelScope
 import com.abusaeed.rytmo.data.HealthSource
 import com.abusaeed.rytmo.data.Repository
 import com.abusaeed.rytmo.data.RytmoDatabase
+import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Sample
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,13 +33,40 @@ data class HomeState(
     val failed: Boolean = false,
 )
 
+data class CheckState(
+    val date: LocalDate = LocalDate.now(),
+    val data: DayData? = null,
+    val loading: Boolean = false,
+    val failed: Boolean = false,
+)
+
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val health = HealthSource(application)
     private val repository = Repository(health, RytmoDatabase.get(application).days())
     private val mutable = MutableStateFlow(HomeState())
     private var job: Job? = null
 
+    private val mutableCheck = MutableStateFlow(CheckState())
+    private var checkJob: Job? = null
+
     val state = mutable.asStateFlow()
+    val check = mutableCheck.asStateFlow()
+
+    fun loadCheck(date: LocalDate) {
+        checkJob?.cancel()
+        mutableCheck.value = CheckState(date = date, loading = true)
+        checkJob = viewModelScope.launch {
+            try {
+                val data = health.day(health.granted(), date, ZoneId.systemDefault())
+                mutableCheck.value = CheckState(date = date, data = data)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Rytmo", "Data check failed: ${e.javaClass.simpleName}")
+                mutableCheck.value = CheckState(date = date, failed = true)
+            }
+        }
+    }
     val requestedPermissions = health.requestedPermissions
 
     fun refresh() {

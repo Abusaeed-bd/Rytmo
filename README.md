@@ -15,7 +15,7 @@ Not a medical device. It does not diagnose anything.
 ## Get the APK
 Open **Actions → Build APK → latest run → Artifacts → rytmo-debug-apk**.
 
-Debug builds from GitHub are signed with a new key each time, so uninstall the old build before installing a new one. The history is re-read from Health Connect.
+The signing key is kept in the Actions cache, so a new build installs over the old one. If the cache expires (about a week without builds), uninstall the old build first; the history is re-read from Health Connect.
 
 ## Layout
 - `domain/` — calculations, plain Kotlin with tests

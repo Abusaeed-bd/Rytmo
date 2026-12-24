@@ -13,8 +13,17 @@ android {
         applicationId = "com.abusaeed.rytmo"
         minSdk = 28
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
+    }
+
+    // The build server keeps one key outside the repository, so a new build installs
+    // over the old one.
+    signingConfigs {
+        getByName("debug") {
+            val saved = rootProject.file("debug-key/debug.keystore")
+            if (saved.exists()) storeFile = saved
+        }
     }
 
     compileOptions {

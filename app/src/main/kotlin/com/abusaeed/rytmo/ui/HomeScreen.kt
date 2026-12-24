@@ -59,7 +59,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, onToggleLanguage: () -> Unit) {
+fun HomeScreen(viewModel: HomeViewModel, onDataCheck: () -> Unit, onToggleLanguage: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permissions = rememberLauncherForActivityResult(
@@ -102,7 +102,12 @@ fun HomeScreen(viewModel: HomeViewModel, onToggleLanguage: () -> Unit) {
                 TextButton(onClick = openHealthConnect) { Text(stringResource(R.string.open_health_connect)) }
             }
 
-            Phase.READY -> Dashboard(state, openHealthConnect, viewModel::refresh)
+            Phase.READY -> {
+                OutlinedButton(onClick = onDataCheck, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.data_check))
+                }
+                Dashboard(state, openHealthConnect, viewModel::refresh)
+            }
         }
     }
 }
