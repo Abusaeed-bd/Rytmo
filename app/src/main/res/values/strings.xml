@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="other_language">বাংলা</string>
+    <string name="today">Today</string>
+    <string name="syncing">Reading Health Connect…</string>
+    <string name="synced_at">Updated %1$s · Health Connect</string>
+    <string name="refresh">Refresh</string>
+    <string name="sync_failed">Could not read the data. Showing what is already saved.</string>
+    <string name="unavailable">Health Connect is not available on this phone, or it needs an update.</string>
+    <string name="permission_title">Allow Health Connect</string>
+    <string name="permission_body">Rytmo reads your heart rate, HRV, resting heart rate, SpO₂, sleep, steps and active calories. It only reads, and the data stays on this phone.</string>
+    <string name="permission_button">Allow access</string>
+    <string name="partial_permission">Some data types are not allowed, so they show as missing.</string>
+    <string name="open_health_connect">Open Health Connect</string>
+    <string name="recovery">Recovery</string>
+    <string name="good">Good</string>
+    <string name="moderate">Moderate</string>
+    <string name="low">Low</string>
+    <string name="calibrating">Calibrating</string>
+    <string name="calibrating_note">A score appears after %1$s nights of HRV and resting heart rate. Readings you already have are shown below.</string>
+    <string name="no_score">No score</string>
+    <string name="missing_note">No data for today: %1$s. Open Kstyle to sync the band.</string>
+    <string name="missing">Missing</string>
+    <string name="usual">usual %1$s</string>
+    <string name="need">need %1$s</string>
+    <string name="how_calculated">How is this calculated?</string>
+    <string name="formula_note">This is a draft formula that will be tuned on your own data. It is not a medical measure.</string>
+    <string name="sleep">Sleep</string>
+    <string name="resting_hr">Resting HR</string>
+    <string name="heart_rate">Heart rate</string>
+    <string name="heart_rate_at">Heart rate · %1$s</string>
+    <string name="asleep">Asleep</string>
+    <string name="in_bed">in bed %1$s</string>
+    <string name="steps">Steps</string>
+    <string name="spo2_sleep">SpO₂ in sleep</string>
+    <string name="heart_rate_today">Heart rate today</string>
+    <string name="no_heart_rate">No heart rate readings today.</string>
+    <string name="chart_note">Each dot is one reading. Gaps stay empty.</string>
+    <string name="sleep_source">Sleep from %1$s</string>
+    <string name="duration">%1$sh %2$sm</string>
+    <string name="privacy_title">How Rytmo uses your health data</string>
+    <string name="privacy_body">Rytmo only reads from Health Connect, to show your trends and work out scores. Daily summaries are saved on this phone. The app has no internet permission, so nothing is sent anywhere. It does not diagnose any condition.</string>
+</resources>
