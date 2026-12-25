@@ -31,7 +31,7 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 @Composable
-fun ActivityScreen(state: HomeState, profile: Profile, openProfile: () -> Unit) {
+fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, openProfile: () -> Unit) {
     val zone = ZoneId.systemDefault()
     fun readings(type: DataType) = state.today?.readings?.get(type).orEmpty()
     val heart = Sources.preferred(readings(DataType.HEART_RATE))
@@ -177,6 +177,9 @@ fun ActivityScreen(state: HomeState, profile: Profile, openProfile: () -> Unit) 
             }
         }
     }
+
+    Rise(6) { FitnessCard(state.days, profile) }
+    Rise(7) { BreathingCard(band) }
 }
 
 @Composable

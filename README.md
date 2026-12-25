@@ -84,3 +84,8 @@ Insights has three parts. All of it is worked out on the phone (`domain/.../Revi
 month and three-month comparisons; tomorrow's Recovery for different sleep lengths; usual ranges and
 what Recovery tends to follow; body clock; a seven-day stress map from the band; one self-experiment
 at a time, judged against the two weeks before; a one-page PDF of the last 30 days.
+
+## Breathing and fitness (0.16)
+
+Activity has a paced breathing exercise (live heart rate from the band when connected) and a rough
+VO₂max estimate from age and sleeping heart rate. Neither needs a new permission.
