@@ -66,22 +66,24 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
                 val date = at.atZone(ZoneId.systemDefault()).toLocalDate()
                 tr("Last: $date ${clock(at)}", "শেষ: $date ${clock(at)}")
             },
+            icon = Glyph.CLOUD, tint = Palette.Brand,
         )
         Muted(
             tr(
                 "Android does this about once a day when the phone is charging on Wi-Fi, if Google backup is on in the phone’s settings. Switching it off stops new copies only.",
                 "ফোন Wi-Fi-তে চার্জে থাকলে Android দিনে একবারের মতো এটা করে, যদি ফোনের সেটিংসে Google backup চালু থাকে। বন্ধ করলে শুধু নতুন কপি যাওয়া থামে।",
             ),
-            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            Modifier.padding(start = TEXT_START, end = 16.dp, bottom = 10.dp),
         )
         Divide()
         SettingRow(
             tr("Save a backup file", "Backup ফাইল সেভ করুন"),
             sub = tr("To Drive or the phone", "Drive বা ফোনে"),
             onClick = { save.launch("abeat-backup-${LocalDate.now()}.gz") },
+            icon = Glyph.SAVE, tint = Palette.Oxygen,
         )
         Divide()
-        SettingRow(tr("Restore from a file", "ফাইল থেকে ফিরিয়ে আনুন"), onClick = { restore.launch(arrayOf("*/*")) })
+        SettingRow(tr("Restore from a file", "ফাইল থেকে ফিরিয়ে আনুন"), onClick = { restore.launch(arrayOf("*/*")) }, icon = Glyph.RESTORE, tint = Palette.Hrv)
         result?.let {
             Text(
                 when (it) {
@@ -100,11 +102,15 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
             tr("Lock the app", "অ্যাপ লক"), privacy.appLock && secure, viewModel::setAppLock,
             sub = if (secure) null else tr("Set a screen lock on the phone first", "আগে ফোনে screen lock দিন"),
             enabled = secure,
+            icon = Glyph.LOCK, tint = Palette.Sleep,
         )
         Divide()
-        SwitchRow(tr("Block screenshots and previews", "screenshot ও preview আটকান"), privacy.hideScreen, viewModel::setHideScreen)
+        SwitchRow(
+            tr("Block screenshots and previews", "screenshot ও preview আটকান"), privacy.hideScreen, viewModel::setHideScreen,
+            icon = Glyph.EYE_OFF, tint = Palette.Energy,
+        )
         Divide()
-        SettingRow(tr("Delete all app data", "অ্যাপের সব ডেটা মুছুন"), color = Palette.Bad, onClick = { deleting = true })
+        SettingRow(tr("Delete all app data", "অ্যাপের সব ডেটা মুছুন"), color = Palette.Bad, onClick = { deleting = true }, icon = Glyph.TRASH, tint = Palette.Bad)
     }
 
     if (deleting) {

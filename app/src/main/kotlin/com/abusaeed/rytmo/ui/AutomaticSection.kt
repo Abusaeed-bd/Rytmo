@@ -73,6 +73,7 @@ fun AutomaticSection(onChooseBand: () -> Unit) {
                 }
             },
             sub = tr("About every 30 minutes, while Bluetooth is on", "প্রায় ৩০ মিনিট পরপর, Bluetooth চালু থাকলে"),
+            icon = Glyph.SYNC, tint = Palette.Brand,
         )
         Divide()
         SwitchRow(
@@ -80,6 +81,7 @@ fun AutomaticSection(onChooseBand: () -> Unit) {
             morning,
             { change("morning", it) },
             sub = tr("Recovery and sleep, and anything outside your usual", "Recovery ও ঘুম, আর স্বাভাবিকের বাইরে কিছু থাকলে"),
+            icon = Glyph.SUN, tint = Palette.Energy,
         )
         Divide()
         SwitchRow(
@@ -87,6 +89,7 @@ fun AutomaticSection(onChooseBand: () -> Unit) {
             bed,
             { change("bed", it) },
             sub = tr("From your wake time and sleep need", "আপনার ওঠার সময় ও ঘুমের দরকার থেকে"),
+            icon = Glyph.MOON, tint = Palette.Sleep,
         )
     }
     if (refused) Muted(tr("Notifications are off for this app in the phone's settings.", "ফোনের সেটিংসে এই অ্যাপের নোটিফিকেশন বন্ধ আছে।"))

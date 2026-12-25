@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -60,7 +63,58 @@ fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun Divide() {
-    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Palette.Line)
+    // Starts where the text does, past the icon.
+    HorizontalDivider(Modifier.padding(start = TEXT_START, end = 16.dp), color = Palette.Line)
+}
+
+/** Where a row's text begins: padding, icon and gap. */
+val TEXT_START = 64.dp
+
+/** A still icon on a soft square of its own colour. */
+@Composable
+fun Badge(glyph: String, tint: Color) {
+    Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+        GlyphIcon(glyph, tint, 20.dp)
+    }
+}
+
+/** A few short choices side by side, changed with one tap. */
+@Composable
+fun <T> SegmentRow(
+    title: String,
+    icon: String,
+    tint: Color,
+    options: List<Pair<T, String>>,
+    selected: T,
+    choose: (T) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Badge(icon, tint)
+        Text(title, Modifier.weight(1f), fontSize = 15.sp)
+        Row(
+            Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Line.copy(alpha = 0.6f)).padding(3.dp).selectableGroup(),
+        ) {
+            options.forEach { (option, label) ->
+                val on = option == selected
+                Text(
+                    label,
+                    Modifier
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(if (on) Palette.Brand else Color.Transparent)
+                        .selectable(selected = on, role = Role.RadioButton) { if (!on) choose(option) }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    color = if (on) Palette.Card else Palette.Muted,
+                    fontSize = 13.sp,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -70,6 +124,8 @@ fun SettingRow(
     sub: String? = null,
     color: Color = Palette.Ink,
     onClick: (() -> Unit)? = null,
+    icon: String? = null,
+    tint: Color = Palette.Brand,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -81,6 +137,7 @@ fun SettingRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) Badge(icon, tint)
         Column(Modifier.weight(1f)) {
             Text(title, color = color, fontSize = 15.sp)
             if (sub != null) Muted(sub)
@@ -91,8 +148,16 @@ fun SettingRow(
 }
 
 @Composable
-fun SwitchRow(title: String, on: Boolean, change: (Boolean) -> Unit, sub: String? = null, enabled: Boolean = true) {
-    SettingRow(title, sub = sub, trailing = { Switch(checked = on, onCheckedChange = change, enabled = enabled) })
+fun SwitchRow(
+    title: String,
+    on: Boolean,
+    change: (Boolean) -> Unit,
+    sub: String? = null,
+    enabled: Boolean = true,
+    icon: String? = null,
+    tint: Color = Palette.Brand,
+) {
+    SettingRow(title, sub = sub, icon = icon, tint = tint, trailing = { Switch(checked = on, onCheckedChange = change, enabled = enabled) })
 }
 
 /** A row that opens a list to pick one from. */
