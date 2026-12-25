@@ -31,6 +31,10 @@ import kotlin.reflect.KClass
 class HealthSource(private val context: Context) {
     private val client by lazy { HealthConnectClient.getOrCreate(context) }
 
+    companion object {
+        const val BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
+    }
+
     private val dataPermissions: Set<String> = setOf(
         HealthPermission.getReadPermission(HeartRateRecord::class),
         HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class),
@@ -54,6 +58,8 @@ class HealthSource(private val context: Context) {
     fun hasAnyData(granted: Set<String>) = granted.any { it in dataPermissions }
 
     fun hasAllData(granted: Set<String>) = granted.containsAll(dataPermissions)
+
+    fun canReadInBackground(granted: Set<String>) = BACKGROUND in granted
 
     fun hasHistory(granted: Set<String>) =
         HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in granted

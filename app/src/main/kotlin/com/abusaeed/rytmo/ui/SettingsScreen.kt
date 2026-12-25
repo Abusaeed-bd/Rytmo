@@ -134,6 +134,8 @@ fun SettingsScreen(
         SettingRow(tr("Data check", "ডেটা যাচাই"), sub = tr("See what arrives from each app", "কোন অ্যাপ থেকে কী আসছে"), onClick = onDataCheck)
     }
 
+    AutomaticSection(onChooseBand = onBand)
+
     PrivacyAndBackup(privacy, viewModel)
 
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }

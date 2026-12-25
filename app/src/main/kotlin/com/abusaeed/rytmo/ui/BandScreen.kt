@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abusaeed.rytmo.data.BandPart
 import com.abusaeed.rytmo.data.LinkStep
 import com.abusaeed.rytmo.domain.StageType
 import java.time.Duration

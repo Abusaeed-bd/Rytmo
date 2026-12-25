@@ -121,10 +121,27 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("bandAuto", false)
         set(value) = prefs.edit().putBoolean("bandAuto", value).apply()
 
-    /** The last day up to which the band's minutes were all read. */
-    var bandReadDay: LocalDate?
-        get() = prefs.getString("bandReadDay", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        set(value) = prefs.edit().putString("bandReadDay", value?.toString()).apply()
+    // Things done without being asked each time. All off until switched on.
+    var bandBackground: Boolean
+        get() = prefs.getBoolean("bandBackground", false)
+        set(value) = prefs.edit().putBoolean("bandBackground", value).apply()
+
+    var morningNotice: Boolean
+        get() = prefs.getBoolean("morningNotice", false)
+        set(value) = prefs.edit().putBoolean("morningNotice", value).apply()
+
+    var bedNotice: Boolean
+        get() = prefs.getBoolean("bedNotice", false)
+        set(value) = prefs.edit().putBoolean("bedNotice", value).apply()
+
+    /** The day the last morning summary was for. */
+    var morningSent: String
+        get() = prefs.getString("morningSent", "").orEmpty()
+        set(value) = prefs.edit().putString("morningSent", value).apply()
+
+    var bedSent: String
+        get() = prefs.getString("bedSent", "").orEmpty()
+        set(value) = prefs.edit().putString("bedSent", value).apply()
 
     fun clear() {
         val language = prefs.getString("language", "en")

@@ -13,8 +13,8 @@ android {
         applicationId = "com.abusaeed.rytmo"
         minSdk = 28
         targetSdk = 36
-        versionCode = 15
-        versionName = "0.10.1"
+        versionCode = 16
+        versionName = "0.11.0"
     }
 
     // The build server keeps one key outside the repository, so a new build installs
@@ -57,6 +57,9 @@ dependencies {
     ksp("androidx.room:room-compiler:2.7.2")
 
     implementation("androidx.health.connect:connect-client:1.1.0")
+
+    // Reading and reminding while the app is closed.
+    implementation("androidx.work:work-runtime-ktx:2.10.2")
 
     // Sign in with Google.
     implementation("androidx.credentials:credentials:1.5.0")

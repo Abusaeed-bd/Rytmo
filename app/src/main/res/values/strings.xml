@@ -43,7 +43,7 @@
     <string name="sleep_source">Sleep from %1$s</string>
     <string name="duration">%1$sh %2$sm</string>
     <string name="privacy_title">How Abeat Insight uses your health data</string>
-    <string name="privacy_body">Abeat Insight only reads from Health Connect and, if you allow it, from your band over Bluetooth. It saves your readings, daily summaries and what you write in on this phone. The app has no internet permission. Signing in with Google is optional and only shows your name and email here; it is handled by Google Play services. If you switch backup on, Android copies the saved data to your own Google account, and you can also save a backup file yourself. It does not diagnose any condition.</string>
+    <string name="privacy_body">Abeat Insight only reads from Health Connect and, if you allow it, from your band over Bluetooth, also in the background if you switch that on. It saves your readings, daily summaries and what you write in on this phone. The app has no internet permission. Signing in with Google is optional and only shows your name and email here; it is handled by Google Play services. If you switch backup on, Android copies the saved data to your own Google account, and you can also save a backup file yourself. It does not diagnose any condition.</string>
     <string name="data_check">Data check</string>
     <string name="back">Back</string>
     <string name="copy_report">Copy report</string>
@@ -70,4 +70,16 @@
     <string name="kstyle_only">Body Battery, Body Load and Kstyle’s own scores. Stress is read straight from the band; the scores we can work out ourselves.</string>
     <!-- The "Web application" client ID from Google Cloud. Not a secret. Sign-in is off while empty. -->
     <string name="google_web_client_id" translatable="false">667784619141-s4i351nok6onmee5eqf15nf6tu0mebju.apps.googleusercontent.com</string>
+    <string name="load_word">Load</string>
+    <string name="channel_daily">Daily notes</string>
+    <string name="notice_hidden">Open to see it</string>
+    <string name="widget_locked">App lock is on</string>
+    <string name="morning_title">Good morning</string>
+    <string name="morning_recovery">Recovery %1$d · slept %2$s</string>
+    <string name="morning_learning">Slept %1$s · Recovery is still learning (%2$d of %3$d nights)</string>
+    <string name="morning_slept">Slept %1$s</string>
+    <string name="morning_outside">Outside your usual: %1$s. This is not a diagnosis.</string>
+    <string name="morning_no_data">No data for last night yet. Open the app to read it.</string>
+    <string name="bed_title">Time to wind down</string>
+    <string name="bed_text">Be asleep by %1$s to get the sleep you need.</string>
 </resources>

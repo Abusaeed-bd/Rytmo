@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.abusaeed.rytmo.data.BandLink
+import com.abusaeed.rytmo.data.BandPart
+import com.abusaeed.rytmo.data.BandReader
 import com.abusaeed.rytmo.data.FoundDevice
 import com.abusaeed.rytmo.data.LinkStep
 import com.abusaeed.rytmo.data.Settings
@@ -11,7 +13,6 @@ import com.abusaeed.rytmo.domain.BandReply
 import com.abusaeed.rytmo.domain.Biokoop
 import com.abusaeed.rytmo.domain.DayRaw
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
@@ -21,8 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-enum class BandPart { BATTERY, SLEEP, MINUTES, STRESS }
+import kotlinx.coroutines.sync.withLock
 
 data class BandState(
     val allowed: Boolean = false,
@@ -93,7 +93,6 @@ class BandController(
     }
 
     fun choose(address: String) {
-        if (address != settings.bandAddress) settings.bandReadDay = null
         settings.bandAddress = address
         look()
         read(stay = true)
@@ -120,18 +119,20 @@ class BandController(
         job = scope.launch {
             mutable.update { it.copy(reading = true, answered = emptyMap(), found = DayRaw(), partial = false, notes = emptyList()) }
             try {
-                if (link.step != LinkStep.READY && !link.connect(address)) return@launch
-                val wholeDay = ask()
-                // The oldest night asked for may be cut off at its start, so it is not saved.
-                val zone = ZoneId.systemDefault()
-                val oldest = LocalDate.now(zone).minusDays(NIGHTS)
-                val found = mutable.value.found.let { all ->
-                    all.copy(sleep = all.sleep.filter { it.end.atZone(zone).toLocalDate().isAfter(oldest) })
+                BandReader.busy.withLock {
+                    if (link.step != LinkStep.READY && !link.connect(address)) return@launch
+                    BandReader.ask(link) { part, day, got ->
+                        mutable.update {
+                            it.copy(
+                                answered = it.answered + (part to (got || it.answered[part] == true)),
+                                notes = if (part == BandPart.MINUTES) it.notes + "asked minutes of $day answered=$got" else it.notes,
+                            )
+                        }
+                    }
+                    val found = BandReader.trim(mutable.value.found)
+                    if (!found.isEmpty) save(found)
+                    mutable.update { it.copy(readAt = Instant.now()) }
                 }
-                if (!found.isEmpty) save(found)
-                // Only a read with no gap in it moves the mark forward, so a broken one is asked again.
-                if (wholeDay != null) settings.bandReadDay = wholeDay
-                mutable.update { it.copy(readAt = Instant.now()) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -141,36 +142,6 @@ class BandController(
                 if (!stay) link.close()
             }
         }
-    }
-
-    /** Asks for everything. Returns today if the minutes of every day asked for were answered. */
-    private suspend fun ask(): LocalDate? {
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        fun start(date: LocalDate) = date.atStartOfDay(zone).toInstant()
-        fun end(date: LocalDate) = start(date.plusDays(1)).minusSeconds(1)
-
-        suspend fun part(part: BandPart, query: Biokoop.Query, from: LocalDate, to: LocalDate): Boolean {
-            val got = link.read(query, start(from), end(to)) != null
-            mutable.update { it.copy(answered = it.answered + (part to (got || it.answered[part] == true))) }
-            return got
-        }
-        part(BandPart.BATTERY, Biokoop.Query.BATTERY, today, today)
-        part(BandPart.SLEEP, Biokoop.Query.SLEEP, today.minusDays(NIGHTS), today)
-        // One day at a time, as Kstyle asks for them.
-        val days = Biokoop.daysToRead(today, settings.bandReadDay)
-        var all = true
-        for (day in days) {
-            val got = part(BandPart.MINUTES, Biokoop.Query.MINUTES, day, day)
-            mutable.update { it.copy(notes = it.notes + "asked minutes of $day answered=$got") }
-            if (!got) all = false
-        }
-        for (day in days) part(BandPart.STRESS, Biokoop.Query.STRESS, day, day)
-        return today.takeIf { all }
-    }
-
-    private companion object {
-        const val NIGHTS = 5L
     }
 
     fun close() {

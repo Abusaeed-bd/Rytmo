@@ -43,7 +43,7 @@
     <string name="sleep_source">ঘুমের উৎস: %1$s</string>
     <string name="duration">%1$sঘ %2$sমি</string>
     <string name="privacy_title">Abeat Insight আপনার স্বাস্থ্য ডেটা কীভাবে ব্যবহার করে</string>
-    <string name="privacy_body">Abeat Insight শুধু Health Connect থেকে পড়ে। আপনি অনুমতি দিলে Bluetooth দিয়ে ব্যান্ড থেকেও পড়ে। আপনার রিডিং, দৈনিক সারাংশ আর আপনি যা লেখেন তা এই ফোনে জমা রাখে। অ্যাপের ইন্টারনেট অনুমতি নেই। Google login ঐচ্ছিক, শুধু আপনার নাম আর email এখানে দেখায়; কাজটা Google Play services করে। backup চালু করলে Android জমানো ডেটা আপনার নিজের Google account-এ কপি করে, আর আপনি নিজেও backup ফাইল সেভ করতে পারেন। অ্যাপটি কোনো রোগ নির্ণয় করে না।</string>
+    <string name="privacy_body">Abeat Insight শুধু Health Connect থেকে পড়ে। আপনি অনুমতি দিলে Bluetooth দিয়ে ব্যান্ড থেকেও পড়ে, চালু করলে পেছনে থেকেও। আপনার রিডিং, দৈনিক সারাংশ আর আপনি যা লেখেন তা এই ফোনে জমা রাখে। অ্যাপের ইন্টারনেট অনুমতি নেই। Google login ঐচ্ছিক, শুধু আপনার নাম আর email এখানে দেখায়; কাজটা Google Play services করে। backup চালু করলে Android জমানো ডেটা আপনার নিজের Google account-এ কপি করে, আর আপনি নিজেও backup ফাইল সেভ করতে পারেন। অ্যাপটি কোনো রোগ নির্ণয় করে না।</string>
     <string name="data_check">ডেটা যাচাই</string>
     <string name="back">ফিরে যান</string>
     <string name="copy_report">রিপোর্ট কপি</string>
@@ -68,4 +68,16 @@
     <string name="count_range">%1$sটি রিডিং · %2$s – %3$s</string>
     <string name="kstyle_only_title">Health Connect-এ পাওয়া যায় না</string>
     <string name="kstyle_only">Body Battery, Body Load আর Kstyle-এর নিজের স্কোর। Stress সরাসরি ব্যান্ড থেকে পড়া হয়; স্কোরগুলো আমরা নিজেরা হিসাব করতে পারব।</string>
+    <string name="load_word">লোড</string>
+    <string name="channel_daily">প্রতিদিনের বার্তা</string>
+    <string name="notice_hidden">দেখতে খুলুন</string>
+    <string name="widget_locked">অ্যাপ লক চালু আছে</string>
+    <string name="morning_title">সুপ্রভাত</string>
+    <string name="morning_recovery">রিকভারি %1$d · ঘুম %2$s</string>
+    <string name="morning_learning">ঘুম %1$s · রিকভারি এখনো শিখছে (%3$d রাতের মধ্যে %2$d)</string>
+    <string name="morning_slept">ঘুম %1$s</string>
+    <string name="morning_outside">আপনার স্বাভাবিকের বাইরে: %1$s। এটা রোগ নির্ণয় নয়।</string>
+    <string name="morning_no_data">গত রাতের ডেটা এখনো নেই। পড়তে অ্যাপ খুলুন।</string>
+    <string name="bed_title">ঘুমের প্রস্তুতি নিন</string>
+    <string name="bed_text">দরকার মতো ঘুমাতে %1$s-এর মধ্যে ঘুমিয়ে পড়ুন।</string>
 </resources>

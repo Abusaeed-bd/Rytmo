@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.abusaeed.rytmo.background.Background
 import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.data.ThemeChoice
 import com.abusaeed.rytmo.ui.Palette
@@ -53,6 +54,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Background.schedule(this)
         Palette.dark = when (Settings(this).theme) {
             ThemeChoice.DARK -> true
             ThemeChoice.LIGHT -> false

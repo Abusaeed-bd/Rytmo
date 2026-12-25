@@ -9,6 +9,8 @@ import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.abusaeed.rytmo.background.Background
+import com.abusaeed.rytmo.background.SummaryWidget
 import com.abusaeed.rytmo.data.BackupFile
 import com.abusaeed.rytmo.data.FeedbackEntity
 import com.abusaeed.rytmo.data.HealthSource
@@ -285,6 +287,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun setAppLock(on: Boolean) {
         settings.appLock = on
         reloadPrivacy()
+        viewModelScope.launch { SummaryWidget.refresh(getApplication()) }
     }
 
     fun setHideScreen(on: Boolean) {
@@ -337,6 +340,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.IO) { database.clearAllTables() }
             if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())
             settings.clear()
+            Background.schedule(getApplication())
+            SummaryWidget.refresh(getApplication())
             removePhoto()
             mutablePrefs.value = readPrefs()
             mutable.value = HomeState(phase = Phase.NEEDS_PERMISSION)
@@ -417,6 +422,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         syncedAt = Instant.now(), syncing = false,
                     )
                 }
+                SummaryWidget.refresh(getApplication())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

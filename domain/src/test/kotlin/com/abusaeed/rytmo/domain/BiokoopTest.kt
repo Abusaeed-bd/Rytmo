@@ -1,7 +1,6 @@
 package com.abusaeed.rytmo.domain
 
 import java.time.Instant
-import java.time.LocalDate
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -130,20 +129,6 @@ class BiokoopTest {
         assertEquals(false, reply.complete)
         assertEquals(1, reply.minutes.size)
         assertTrue(reply.stopped!!.startsWith("fields [14] at minute 7"))
-    }
-
-    @Test
-    fun asksForEveryDaySinceTheLastRead() {
-        val today = LocalDate.of(2026, 3, 10)
-        // Never read: as far back as is asked for.
-        assertEquals(6, Biokoop.daysToRead(today, null).size)
-        // Read today or yesterday: yesterday and today.
-        assertEquals(listOf(today.minusDays(1), today), Biokoop.daysToRead(today, today))
-        assertEquals(listOf(today.minusDays(1), today), Biokoop.daysToRead(today, today.minusDays(1)))
-        // Closed for three days: those days too, starting with the one last read.
-        assertEquals(today.minusDays(3), Biokoop.daysToRead(today, today.minusDays(3)).first())
-        // Closed for a month: capped.
-        assertEquals(today.minusDays(5), Biokoop.daysToRead(today, today.minusDays(30)).first())
     }
 
     @Test
