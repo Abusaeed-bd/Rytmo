@@ -1,6 +1,7 @@
 package com.abusaeed.rytmo.data
 
 import android.content.Context
+import com.abusaeed.rytmo.domain.Experiment
 import com.abusaeed.rytmo.domain.DistanceUnit
 import com.abusaeed.rytmo.domain.EnergyUnit
 import com.abusaeed.rytmo.domain.HeightUnit
@@ -161,6 +162,24 @@ class Settings(context: Context) {
             val edit = prefs.edit()
             if (value == null) edit.remove("weatherLat").remove("weatherLon")
             else edit.putFloat("weatherLat", value.first.toFloat()).putFloat("weatherLon", value.second.toFloat())
+            edit.apply()
+        }
+
+    /** The one self-experiment that is set up, if any. */
+    var experiment: Experiment?
+        get() {
+            val habit = prefs.getString("experimentHabit", null) ?: return null
+            val start = runCatching { LocalDate.parse(prefs.getString("experimentStart", "")) }.getOrNull() ?: return null
+            return Experiment(habit, prefs.getBoolean("experimentWanted", false), start, prefs.getInt("experimentDays", 7))
+        }
+        set(value) {
+            val edit = prefs.edit()
+            if (value == null) {
+                edit.remove("experimentHabit").remove("experimentStart").remove("experimentWanted").remove("experimentDays")
+            } else {
+                edit.putString("experimentHabit", value.habit).putString("experimentStart", value.start.toString())
+                    .putBoolean("experimentWanted", value.wanted).putInt("experimentDays", value.days)
+            }
             edit.apply()
         }
 

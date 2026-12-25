@@ -28,6 +28,11 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
     suspend fun savedDay(date: LocalDate): DayRaw =
         dao.raw(date.toString())?.let { RawCodec.decode(it.data) } ?: DayRaw()
 
+    /** The band's stress readings saved from [first] on. */
+    suspend fun savedStress(first: LocalDate): List<Sample> = withContext(Dispatchers.Default) {
+        dao.raw().filter { it.date >= first.toString() }.flatMap { RawCodec.decode(it.data).stress }
+    }
+
     /** Re-reads the readable window. Saved days are updated, never removed. */
     suspend fun sync(granted: Set<String>): SyncResult = withContext(Dispatchers.Default) {
         val zone = ZoneId.systemDefault()

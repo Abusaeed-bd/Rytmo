@@ -77,3 +77,10 @@ Weather is off until the person switches it on. It is the only use of the intern
 itself: a position rounded to one decimal, or a typed city name, goes to
 [Open-Meteo](https://open-meteo.com) (free for non-commercial use, data CC BY 4.0). No health data is
 sent. A paid app would need Open-Meteo's commercial plan.
+
+## Looking back and ahead (0.15)
+
+Insights has three parts. All of it is worked out on the phone (`domain/.../Review.kt`, tested):
+month and three-month comparisons; tomorrow's Recovery for different sleep lengths; usual ranges and
+what Recovery tends to follow; body clock; a seven-day stress map from the band; one self-experiment
+at a time, judged against the two weeks before; a one-page PDF of the last 30 days.

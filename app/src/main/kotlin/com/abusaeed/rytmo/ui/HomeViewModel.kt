@@ -26,6 +26,7 @@ import com.abusaeed.rytmo.domain.DayRaw
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.DistanceUnit
 import com.abusaeed.rytmo.domain.EnergyUnit
+import com.abusaeed.rytmo.domain.Experiment
 import com.abusaeed.rytmo.domain.HeightUnit
 import com.abusaeed.rytmo.domain.WeightUnit
 import com.abusaeed.rytmo.domain.Habits
@@ -127,6 +128,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val weather = WeatherController(application, viewModelScope)
 
     override fun onCleared() = band.close()
+
+    private val mutableExperiment = MutableStateFlow(settings.experiment)
+    val experiment = mutableExperiment.asStateFlow()
+
+    fun setExperiment(plan: Experiment?) {
+        settings.experiment = plan
+        mutableExperiment.value = plan
+    }
+
+    suspend fun stressSince(first: LocalDate) = repository.savedStress(first)
 
     private val mutableProfile = MutableStateFlow(readProfile())
 
@@ -343,6 +354,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())
             weather.turnOff()
             settings.clear()
+            mutableExperiment.value = null
             Background.schedule(getApplication())
             SummaryWidget.refresh(getApplication())
             removePhoto()

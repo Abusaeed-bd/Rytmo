@@ -89,12 +89,39 @@ fun habitName(tag: String): String = when (tag) {
 
 @Composable
 fun InsightsScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel) {
-    Rise(0) { Trends(state.days, profile) }
-    Rise(1) { Journal(notes, viewModel) }
-    Rise(2) { Effects(Habits.effects(notes.journal, state.days), notes) }
-    Rise(3) { Water(notes, viewModel) }
-    Rise(4) { QuickLog(notes, viewModel) }
-    if (profile.trackCycle) Rise(5) { CyclePanel(notes, viewModel) }
+    var part by rememberSaveable { mutableStateOf(0) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(tr("Trends", "ধারা"), tr("Your body", "আপনার শরীর"), tr("Habits", "অভ্যাস")).forEachIndexed { i, name ->
+            FilterChip(
+                selected = part == i,
+                onClick = { part = i },
+                label = { Text(name, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1) },
+                modifier = Modifier.weight(1f),
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.Brand, selectedLabelColor = Palette.OnBrand),
+            )
+        }
+    }
+    when (part) {
+        0 -> {
+            Rise(0) { Trends(state.days, profile) }
+            Rise(1) { CompareCard(state.days, profile) }
+            Rise(2) { ReportCard(state.days, profile) }
+        }
+        1 -> {
+            Rise(0) { ForecastCard(state.days, profile) }
+            Rise(1) { BodyModelCard(state.days, profile) }
+            Rise(2) { BodyClockCard(state.days) }
+            Rise(3) { StressMapCard(state, viewModel) }
+        }
+        else -> {
+            Rise(0) { Journal(notes, viewModel) }
+            Rise(1) { ExperimentCard(state.days, notes, viewModel) }
+            Rise(2) { Effects(Habits.effects(notes.journal, state.days), notes) }
+            Rise(3) { Water(notes, viewModel) }
+            Rise(4) { QuickLog(notes, viewModel) }
+            if (profile.trackCycle) Rise(5) { CyclePanel(notes, viewModel) }
+        }
+    }
 }
 
 private fun habitGlyph(tag: String) = when (tag) {
