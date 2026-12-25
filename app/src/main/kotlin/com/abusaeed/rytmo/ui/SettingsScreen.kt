@@ -158,7 +158,7 @@ fun SettingsScreen(
     Section(tr("Weather", "আবহাওয়া")) {
         SettingRow(
             tr("Weather on Today", "Today-তে আবহাওয়া"),
-            sub = when (weather.mode) {
+            sub = if (weather.problem != null) problemText(weather.problem) else when (weather.mode) {
                 "here" -> tr("On, from your rough location", "চালু, আনুমানিক অবস্থান থেকে")
                 "city" -> tr("On, for ${weather.city}", "চালু, ${weather.city}")
                 else -> tr("Off. Nothing is sent over the internet", "বন্ধ। internet-এ কিছু যায় না")

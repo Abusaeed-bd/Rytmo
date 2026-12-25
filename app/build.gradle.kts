@@ -13,8 +13,8 @@ android {
         applicationId = "com.abusaeed.rytmo"
         minSdk = 28
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.15.0"
+        versionCode = 21
+        versionName = "0.15.1"
     }
 
     // The build server keeps one key outside the repository, so a new build installs

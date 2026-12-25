@@ -14,6 +14,7 @@ import android.os.Looper
 import com.abusaeed.rytmo.domain.Forecast
 import com.abusaeed.rytmo.domain.HourForecast
 import com.abusaeed.rytmo.domain.Weather
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -35,16 +36,19 @@ data class City(val name: String, val latitude: Double, val longitude: Double)
  * typed city, to Open-Meteo, and nothing about the person or their health.
  */
 class WeatherSource(private val context: Context) {
-    private val saved = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
+    // The answer names the area, so it is kept where Android's backup never looks.
+    private val saved = File(context.noBackupFilesDir, "weather.json")
 
     /** What was last fetched, if anything. */
     fun cached(): Outside? = runCatching {
-        val at = saved.getLong("at", 0)
-        val forecast = saved.getString("forecast", null) ?: return null
-        Outside(parse(JSONObject(forecast)), saved.getInt("aqi", -1).takeIf { it >= 0 }, at)
+        if (!saved.exists()) return null
+        val root = JSONObject(saved.readText())
+        Outside(parse(root.getJSONObject("forecast")), root.optInt("aqi", -1).takeIf { it >= 0 }, root.getLong("at"))
     }.getOrNull()
 
-    fun forget() = saved.edit().clear().apply()
+    fun forget() {
+        saved.delete()
+    }
 
     /** [latitude] and [longitude] are made coarse here, whatever is handed in. */
     suspend fun fetch(latitude: Double, longitude: Double): Outside = withContext(Dispatchers.IO) {
@@ -63,7 +67,9 @@ class WeatherSource(private val context: Context) {
             if (current.isNull("us_aqi")) null else current.getInt("us_aqi")
         }.getOrNull()
         val now = System.currentTimeMillis()
-        saved.edit().putString("forecast", text).putInt("aqi", air ?: -1).putLong("at", now).apply()
+        runCatching {
+            saved.writeText(JSONObject().put("forecast", JSONObject(text)).put("aqi", air ?: -1).put("at", now).toString())
+        }
         Outside(forecast, air, now)
     }
 

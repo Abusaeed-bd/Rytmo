@@ -77,6 +77,8 @@ fun WeatherRow(controller: WeatherController) {
             .clickable {
                 when {
                     !state.on -> setup = true
+                    // Without a position, trying again alone does not help; offer a city.
+                    now == null && state.problem == WeatherProblem.NO_LOCATION -> setup = true
                     now == null -> controller.refresh(force = true)
                     else -> open = !open
                 }
@@ -91,20 +93,24 @@ fun WeatherRow(controller: WeatherController) {
             Column(Modifier.weight(1f)) {
                 Text(
                     when {
-                        !state.on -> tr("Show the weather here", "এখানে আবহাওয়া দেখান")
                         forecast != null -> skyName(Weather.sky(forecast.code))
                         state.loading -> tr("Getting the weather…", "আবহাওয়া আনা হচ্ছে…")
+                        !state.on && state.problem == null -> tr("Show the weather here", "এখানে আবহাওয়া দেখান")
                         else -> problemText(state.problem)
                     },
                     fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
                 )
                 val under = when {
+                    state.problem != null && forecast != null -> problemText(state.problem)
+                    !state.on && state.problem != null -> tr("Tap to try another", "আরেকটা লিখতে চাপুন")
+                    !state.on && state.loading -> ""
                     !state.on -> tr("Uses the internet and your rough location", "internet আর আনুমানিক অবস্থান লাগবে")
                     forecast != null -> listOfNotNull(
                         state.city.ifEmpty { null },
                         forecast.from(LocalDateTime.now(), 1).firstOrNull()?.rainChance?.let { tr("Rain $it%", "বৃষ্টি $it%") },
                         now.airIndex?.let { tr("Air: ", "বাতাস: ") + airName(Weather.air(it)) },
                     ).joinToString(" · ")
+                    state.problem == WeatherProblem.NO_LOCATION -> tr("Tap to choose a place", "জায়গা বেছে নিতে চাপুন")
                     else -> tr("Tap to try again", "আবার চেষ্টা করতে চাপুন")
                 }
                 Text(under, color = Palette.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -141,7 +147,6 @@ private fun WeatherDetail(state: WeatherState, controller: WeatherController, ch
     Weather.tips(forecast.feels, now.airIndex, uv, hours.firstOrNull()?.rainChance).forEach { tip ->
         Text(tipText(tip), color = Palette.Warn, fontSize = 12.5.sp, lineHeight = 18.sp)
     }
-    if (state.problem != null) Muted(problemText(state.problem))
     Muted(
         tr(
             "Updated ${clock(java.time.Instant.ofEpochMilli(now.fetchedAt))}. Weather data by Open-Meteo.com (CC BY 4.0).",
@@ -254,7 +259,7 @@ private fun tipText(tip: WeatherTip): String = when (tip) {
 }
 
 @Composable
-private fun problemText(problem: WeatherProblem?): String = when (problem) {
+fun problemText(problem: WeatherProblem?): String = when (problem) {
     WeatherProblem.NO_LOCATION -> tr("No location. Switch location on, or type a city.", "অবস্থান পাওয়া যায়নি। location চালু করুন, অথবা শহর লিখুন।")
     WeatherProblem.NO_CITY -> tr("That city was not found.", "শহরটা পাওয়া যায়নি।")
     else -> tr("Could not get the weather. Check the internet.", "আবহাওয়া আনা যায়নি। internet দেখুন।")
