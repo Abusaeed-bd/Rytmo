@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Sample
 import com.abusaeed.rytmo.domain.SleepAnalysis
+import com.abusaeed.rytmo.domain.SleepPlan
 import com.abusaeed.rytmo.domain.Sources
 import java.time.LocalDate
 import java.time.ZoneId
@@ -155,7 +156,7 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
         }
     }
 
-    Rise(5) { Tonight(profile, SleepAnalysis.catchUp(date, state.days, profile.sleepNeedMin), saveProfile) }
+    Rise(5) { Tonight(profile, tonightPlan(state, profile), saveProfile) }
 }
 
 /** One stage tonight against your own usual range. */
@@ -195,9 +196,9 @@ private fun ScorePart(label: String, percent: Int, color: Color) {
 }
 
 @Composable
-private fun Tonight(profile: Profile, catchUp: Int, saveProfile: (Profile) -> Unit) {
+private fun Tonight(profile: Profile, plan: SleepPlan, saveProfile: (Profile) -> Unit) {
     val context = LocalContext.current
-    val bed = profile.wakeAt - profile.sleepNeedMin - catchUp
+    val bed = profile.wakeAt - plan.total
     TintCard(Palette.Sleep) {
         CardHead(tr("Tonight", "আজ রাতে"), Glyph.CLOCK, Palette.Sleep, filled = false)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
@@ -213,13 +214,8 @@ private fun Tonight(profile: Profile, catchUp: Int, saveProfile: (Profile) -> Un
                 ).show()
             })
         }
-        Muted(
-            if (catchUp == 0) {
-                tr("For ${hm(profile.sleepNeedMin)} of sleep. Tap the wake time to change it.", "${hm(profile.sleepNeedMin)} ঘুমের জন্য। ওঠার সময় বদলাতে তাতে চাপুন।")
-            } else {
-                tr("${hm(profile.sleepNeedMin)} of sleep + $catchUp min to catch up. Tap the wake time to change it.", "${hm(profile.sleepNeedMin)} ঘুম + ঘাটতি পোষাতে $catchUp মিনিট। ওঠার সময় বদলাতে তাতে চাপুন।")
-            },
-        )
+        SleepParts(plan)
+        Muted(tr("For ${hm(plan.total)} of sleep. Tap the wake time to change it.", "${hm(plan.total)} ঘুমের জন্য। ওঠার সময় বদলাতে তাতে চাপুন।"))
     }
 }
 

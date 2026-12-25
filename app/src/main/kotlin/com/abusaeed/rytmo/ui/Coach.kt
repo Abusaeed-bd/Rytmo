@@ -65,7 +65,7 @@ fun CoachCards(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
     Panel {
         Heading(tr("Coach", "কোচ"), tr("On this phone", "ফোনের ভেতরে"))
         advice.forEach { item ->
-            Text(adviceText(item, profile))
+            Text(adviceText(item, clock(profile.wakeAt - tonightPlan(state, profile).total)))
             val said = notes.ratedToday[item.kind]
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (said == null) {
@@ -81,7 +81,7 @@ fun CoachCards(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
 }
 
 @Composable
-private fun adviceText(advice: Advice, profile: Profile): String = when (advice.kind) {
+private fun adviceText(advice: Advice, bed: String): String = when (advice.kind) {
     AdviceKind.KEEPS_OFF -> tr(
         "Your night signals have been outside your usual for 3 days. Rest, and if you feel unwell or it continues, see a doctor.",
         "৩ দিন ধরে রাতের সংকেত আপনার স্বাভাবিকের বাইরে। বিশ্রাম নিন, খারাপ লাগলে বা এমন চলতে থাকলে ডাক্তার দেখান।",
@@ -93,13 +93,10 @@ private fun adviceText(advice: Advice, profile: Profile): String = when (advice.
     AdviceKind.REST_DAY -> tr("Recovery is low. Keep today light: walk, drink water, skip hard exercise.", "রিকভারি কম। আজ হালকা থাকুন: হাঁটুন, পানি খান, ভারী ব্যায়াম বাদ দিন।")
     AdviceKind.EASY_DAY -> tr("Recovery is fair. A moderate day suits you.", "রিকভারি মাঝারি। আজ মাঝারি পরিশ্রম ঠিক আছে।")
     AdviceKind.PUSH_DAY -> tr("Recovery is good. A good day for harder exercise if you want it.", "রিকভারি ভালো। চাইলে আজ ভারী ব্যায়াম করতে পারেন।")
-    AdviceKind.EARLIER_BED -> {
-        val bed = clock(profile.wakeAt - profile.sleepNeedMin - (advice.minutes ?: 0))
-        tr(
-            "You are short of sleep. Try being in bed by $bed tonight: your usual need plus ${advice.minutes} minutes to catch up.",
-            "আপনার ঘুম কম হচ্ছে। আজ $bed-এর মধ্যে বিছানায় যান: আপনার দরকারি ঘুমের সাথে ঘাটতি পোষাতে ${advice.minutes} মিনিট বাড়তি।",
-        )
-    }
+    AdviceKind.EARLIER_BED -> tr(
+        "You are short of sleep. Try being in bed by $bed tonight. The Sleep tab shows how that is worked out.",
+        "আপনার ঘুম কম হচ্ছে। আজ $bed-এর মধ্যে বিছানায় যান। হিসাবটা ঘুম ট্যাবে দেখা যাবে।",
+    )
     AdviceKind.HABIT -> {
         val effect = advice.effect!!
         val habit = habitName(effect.tag)

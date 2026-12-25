@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.abusaeed.rytmo.domain.LoadTarget
 import com.abusaeed.rytmo.domain.Band
 import com.abusaeed.rytmo.domain.DataType
 import com.abusaeed.rytmo.domain.DayDetail
@@ -79,6 +80,7 @@ fun TodayScreen(
     val p = entrance.value
     fun up(value: Int) = (value * p).roundToInt()
 
+    val target = LoadTarget.daily(date, state.days, profile.sleepNeedMin)
     val (word, color) = recoveryWord(recovery)
     ScoreRing(
         fraction = p * when (recovery) {
@@ -143,7 +145,11 @@ fun TodayScreen(
             val load = day?.load
             MetricCard(
                 tr("Load", "লোড"), load?.let { decimal(it * p) } ?: "—", "",
-                if (profile.age == 0) tr("Add date of birth", "জন্ম তারিখ দিন") else tr("of 21", "২১-এর মধ্যে"),
+                when {
+                    profile.age == 0 -> tr("Add date of birth", "জন্ম তারিখ দিন")
+                    target == null -> tr("of 21", "২১-এর মধ্যে")
+                    else -> tr("goal ${decimal(target.low)}–${decimal(target.high)}", "লক্ষ্য ${decimal(target.low)}–${decimal(target.high)}")
+                },
                 Palette.MoveDeep, Modifier.fillMaxWidth(), fraction = load?.let { p * (it / 21.0).toFloat() },
                 onClick = { open(Tab.ACTIVITY) },
                 icon = { MovingIcon(Glyph.FLAME, Palette.MoveDeep, Motion.FLICKER, period = 1400) },

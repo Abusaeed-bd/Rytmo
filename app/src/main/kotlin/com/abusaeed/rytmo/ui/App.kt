@@ -179,7 +179,7 @@ private fun Screens(
                             when (tab) {
                                 Tab.TODAY -> TodayScreen(state, profile, notes, privacy, viewModel) { tab = it }
                                 Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
-                                Tab.BODY -> BodyScreen(state)
+                                Tab.BODY -> BodyScreen(state, profile)
                                 Tab.ACTIVITY -> ActivityScreen(state, profile) { page = Page.PROFILE }
                                 Tab.INSIGHTS -> InsightsScreen(state, profile, notes, viewModel)
                             }

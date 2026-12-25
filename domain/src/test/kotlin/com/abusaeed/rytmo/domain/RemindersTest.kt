@@ -8,9 +8,9 @@ import org.junit.Test
 class RemindersTest {
     @Test
     fun bedtimeCountsBackFromWakingAcrossMidnight() {
-        assertEquals(23 * 60, Reminders.bedtime(7 * 60, 480, 0))
-        assertEquals(22 * 60 + 30, Reminders.bedtime(7 * 60, 480, 30))
-        assertEquals(60, Reminders.bedtime(9 * 60, 480, 0))
+        assertEquals(23 * 60, Reminders.bedtime(7 * 60, 480))
+        assertEquals(22 * 60 + 30, Reminders.bedtime(7 * 60, 510))
+        assertEquals(60, Reminders.bedtime(9 * 60, 480))
     }
 
     @Test

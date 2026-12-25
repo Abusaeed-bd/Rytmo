@@ -74,6 +74,8 @@ fun ActivityScreen(state: HomeState, profile: Profile, openProfile: () -> Unit) 
         }
     }
 
+    Rise(1) { LoadGoalCard(state, profile, load?.load) }
+
     val kcal = Sources.preferredTotal(readings(DataType.ACTIVE_KCAL))
     val distance = Sources.preferredTotal(readings(DataType.DISTANCE))
     Rise(1) {

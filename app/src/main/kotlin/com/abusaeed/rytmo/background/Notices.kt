@@ -18,13 +18,15 @@ import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.data.toDomain
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.HealthMonitor
+import com.abusaeed.rytmo.domain.RawCodec
 import com.abusaeed.rytmo.domain.Recovery
 import com.abusaeed.rytmo.domain.RecoveryScore
 import com.abusaeed.rytmo.domain.Reminders
-import com.abusaeed.rytmo.domain.SleepAnalysis
+import com.abusaeed.rytmo.domain.SleepPlan
 import com.abusaeed.rytmo.domain.VitalStatus
 import java.time.Duration
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Date
 
@@ -91,12 +93,15 @@ object Notices {
         settings.morningSent = today.toString()
     }
 
-    private fun bed(context: Context, settings: Settings, days: List<DaySummary>, today: LocalDate, minute: Int) {
+    private suspend fun bed(context: Context, settings: Settings, days: List<DaySummary>, today: LocalDate, minute: Int) {
         // Named after the morning being slept towards, so one night is announced once.
         val night = (if (minute >= 12 * 60) today.plusDays(1) else today).toString()
         if (settings.bedSent == night) return
-        val catchUp = SleepAnalysis.catchUp(today, days, settings.sleepNeedMin)
-        val bedtime = Reminders.bedtime(settings.wakeAt, settings.sleepNeedMin, catchUp)
+        // After midnight the day being planned from is still the one before.
+        val ending = if (minute >= 12 * 60) today else today.minusDays(1)
+        val saved = RytmoDatabase.get(context).days().raw(ending.toString())?.let { RawCodec.decode(it.data) }
+        val plan = SleepPlan.forNight(ending, days, settings.sleepNeedMin, saved?.sleep.orEmpty(), ZoneId.systemDefault())
+        val bedtime = Reminders.bedtime(settings.wakeAt, plan.total)
         if (!Reminders.bedDue(minute, bedtime)) return
         val words = Language.wrap(context)
         val at = ZonedDateTime.now().withHour(bedtime / 60).withMinute(bedtime % 60)

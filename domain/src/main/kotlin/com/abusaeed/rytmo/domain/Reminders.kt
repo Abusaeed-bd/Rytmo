@@ -4,8 +4,8 @@ package com.abusaeed.rytmo.domain
 object Reminders {
     private const val DAY = 1440
 
-    /** When to be asleep to get the sleep needed, plus the catch-up, before the wake time. */
-    fun bedtime(wakeAt: Int, needMin: Int, catchUp: Int): Int = (wakeAt - needMin - catchUp).mod(DAY)
+    /** When to be asleep to get the sleep needed before the wake time. */
+    fun bedtime(wakeAt: Int, needMin: Int): Int = (wakeAt - needMin).mod(DAY)
 
     /** From 45 minutes before bedtime until 30 minutes after it, also across midnight. */
     fun bedDue(now: Int, bedtime: Int): Boolean {
