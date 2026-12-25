@@ -28,7 +28,10 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.Date
 
-/** The morning summary and the bedtime reminder. Numbers are hidden on the lock screen. */
+/**
+ * The morning summary and the bedtime reminder. With app lock or screen hiding on, the summary
+ * carries no numbers. Otherwise the phone's own lock screen setting decides what is shown.
+ */
 object Notices {
     private const val CHANNEL = "daily"
     private const val MORNING = 1
@@ -82,7 +85,9 @@ object Notices {
             if (HealthMonitor.check(today, days, 0.7) { it.spo2 }.status == VitalStatus.BELOW) add("SpO₂")
         }
         if (outside.isNotEmpty()) lines += words.getString(R.string.morning_outside, outside.joinToString())
-        post(context, MORNING, words.getString(R.string.morning_title), lines.joinToString("\n"))
+        // Someone who locks the app does not want the numbers lying on the screen either.
+        val text = if (settings.appLock || settings.hideScreen) words.getString(R.string.notice_hidden) else lines.joinToString("\n")
+        post(context, MORNING, words.getString(R.string.morning_title), text)
         settings.morningSent = today.toString()
     }
 
