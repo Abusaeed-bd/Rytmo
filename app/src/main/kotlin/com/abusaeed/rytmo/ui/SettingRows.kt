@@ -51,11 +51,10 @@ import com.abusaeed.rytmo.R
 /** A titled group of rows. */
 @Composable
 fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, Modifier.padding(start = 6.dp), color = Palette.Brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Column(
-            Modifier.fillMaxWidth().clip(shape).background(Palette.Card).border(1.dp, Palette.Line, shape),
+            Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)),
             content = content,
         )
     }
@@ -96,7 +95,7 @@ fun <T> SegmentRow(
         Badge(icon, tint)
         Text(title, Modifier.weight(1f), fontSize = 15.sp)
         Row(
-            Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Line.copy(alpha = 0.6f)).padding(3.dp).selectableGroup(),
+            Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Line).padding(3.dp).selectableGroup(),
         ) {
             options.forEach { (option, label) ->
                 val on = option == selected
@@ -107,7 +106,7 @@ fun <T> SegmentRow(
                         .background(if (on) Palette.Brand else Color.Transparent)
                         .selectable(selected = on, role = Role.RadioButton) { if (!on) choose(option) }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
-                    color = if (on) Palette.Card else Palette.Muted,
+                    color = if (on) Palette.OnBrand else Palette.Muted,
                     fontSize = 13.sp,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1,

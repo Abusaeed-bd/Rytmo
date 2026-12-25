@@ -53,18 +53,11 @@ fun rememberEntrance(key: Any? = Unit, millis: Int = 1400): State<Float> {
 /** A rounded card, washed with [tint] if it belongs to one subject. */
 @Composable
 fun TintCard(tint: Color? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(Palette.Card)
-            .then(
-                if (tint == null) Modifier
-                else Modifier.background(Brush.linearGradient(listOf(tint.copy(alpha = 0.16f), tint.copy(alpha = 0.03f)))),
-            )
-            .border(1.dp, tint?.copy(alpha = 0.24f) ?: Palette.Line, shape)
-            .padding(14.dp),
+            .glass(tint = tint)
+            .padding(16.dp),
         content = content,
     )
 }
@@ -168,7 +161,7 @@ fun ScreenHeader(tab: Tab, name: String, onProfile: () -> Unit) {
                 HEADER_DAY.format(LocalDate.now()).uppercase(Locale.ENGLISH),
                 color = Palette.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp,
             )
-            Text(tr(tab.en, tab.bn), fontFamily = NumberFont, fontWeight = FontWeight.Bold, fontSize = 27.sp)
+            Text(tr(tab.en, tab.bn), fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 27.sp)
         }
         ProfileButton(name, onProfile)
     }

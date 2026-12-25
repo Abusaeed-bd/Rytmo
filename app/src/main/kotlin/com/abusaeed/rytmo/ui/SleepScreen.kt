@@ -1,6 +1,17 @@
 package com.abusaeed.rytmo.ui
 
+import android.Manifest
 import android.app.TimePickerDialog
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.abusaeed.rytmo.background.Background
+import com.abusaeed.rytmo.background.Notices
+import com.abusaeed.rytmo.data.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,39 +63,24 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
         }
     } else {
         val score = SleepAnalysis.score(day, profile.sleepNeedMin)!!
-        Rise(0) {
-            TintCard(Palette.Sleep) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Rings(listOf(score.score / 100f to Palette.Sleep), 112.dp, "${tr("Sleep score", "ঘুমের স্কোর")} ${score.score}") {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${score.score}", fontFamily = NumberFont, fontWeight = FontWeight.Bold, fontSize = 34.sp)
-                            Text(tr("SCORE", "স্কোর"), color = Palette.Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(hm(asleep), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 30.sp)
-                        Muted(tr("asleep, of ${hm(profile.sleepNeedMin)} needed", "ঘুম, দরকার ${hm(profile.sleepNeedMin)}"))
-                        val bed = day.bedTime
-                        val wake = day.wakeTime
-                        if (bed != null && wake != null) {
-                            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Pill(clock(bed), Palette.Sleep)
-                                Pill(clock(wake), Palette.Warn)
-                            }
-                        }
-                    }
-                }
-                Muted(tr("The score is a draft.", "স্কোরটা খসড়া।"))
-            }
-        }
+        Rise(0) { MoonCircle(asleep, profile.sleepNeedMin) }
 
         val stages = Sources.preferredSleep(state.today?.sleep.orEmpty()).flatMap { it.stages }
-        if (stages.isNotEmpty()) {
-            Rise(1) {
-                TintCard {
-                    CardHead(tr("Night timeline", "রাতের ধাপ"), Glyph.MOON, Palette.Sleep, Motion.SWAY, period = 3000)
-                    Hypnogram(stages, tr("Sleep stages", "ঘুমের ধাপ"))
+        Rise(1) {
+            Panel {
+                Text(tr("Last night", "গত রাত"), fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 23.sp)
+                val bed = day.bedTime
+                val wake = day.wakeTime
+                val times = if (bed != null && wake != null) "${clock(bed)} – ${clock(wake)} · " else ""
+                Text(times + tr("Score ${score.score} (draft)", "স্কোর ${score.score} (খসড়া)"), color = Palette.Brand, fontSize = 13.sp)
+                if (stages.isNotEmpty()) Hypnogram(stages, tr("Sleep stages", "ঘুমের ধাপ"))
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Column4(Glyph.PULSE, tr("Deep", "গভীর"), day.deepMin, Modifier.weight(1f))
+                    Column4(Glyph.SPARK, "REM", day.remMin, Modifier.weight(1f))
+                    Column4(Glyph.MOON, tr("Light", "হালকা"), day.lightMin, Modifier.weight(1f))
+                    Column4(Glyph.SUN, tr("Awake", "জেগে"), day.awakeMin, Modifier.weight(1f))
                 }
+                BedtimeBar(profile.wakeAt - tonightPlan(state, profile).total)
             }
         }
 
@@ -181,6 +177,61 @@ private fun Stage(name: String, color: Color, value: Int?, history: List<Int>, m
             usual?.let { tr("usual ${hm(it.low.roundToInt())} – ${hm(it.high.roundToInt())}", "সাধারণত ${hm(it.low.roundToInt())} – ${hm(it.high.roundToInt())}") }
                 ?: tr("usual range needs 5 nights", "স্বাভাবিক সীমার জন্য ৫ রাত লাগবে"),
         )
+    }
+}
+
+/** The night's length inside a large pane, under a moon. */
+@Composable
+private fun MoonCircle(asleep: Int, need: Int) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.size(250.dp).glass(CircleShape, strong = true),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            GlyphIcon(Glyph.MOON, Palette.Brand, 76.dp, filled = true)
+            Text(hm(asleep), Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontSize = 42.sp, maxLines = 1)
+            Text(tr("of ${hm(need)} needed", "দরকার ${hm(need)}"), color = Palette.Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun Column4(glyph: String, name: String, minutes: Int?, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        GlyphIcon(glyph, Palette.Brand, 20.dp)
+        Text(name, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(minutes?.let { hm(it) } ?: "—", color = Palette.Muted, fontSize = 11.5.sp, maxLines = 1)
+    }
+}
+
+/** When to be in bed tonight, and a button that switches the reminder on. */
+@Composable
+private fun BedtimeBar(bedMinute: Int) {
+    val context = LocalContext.current
+    val settings = remember { Settings(context) }
+    var on by remember { mutableStateOf(settings.bedNotice) }
+    fun switchOn() {
+        settings.bedNotice = true
+        on = true
+        Background.schedule(context)
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) switchOn()
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(tr("Tonight, in bed by", "আজ রাতে বিছানায়"), color = Palette.Muted, fontSize = 11.5.sp)
+            Text(clock(bedMinute), fontFamily = NumberFont, fontSize = 24.sp)
+        }
+        if (on) {
+            Pill(tr("Reminder on ✓", "মনে করানো চালু ✓"), Palette.Brand)
+        } else {
+            SageButton(tr("Remind me", "মনে করিয়ে দিন"), {
+                if (!Notices.allowed(context) && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else switchOn()
+            })
+        }
     }
 }
 

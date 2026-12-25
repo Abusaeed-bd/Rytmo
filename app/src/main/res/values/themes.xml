@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#04121F</color>
+    <color name="bg">#173227</color>
     <!-- The launcher icon keeps its own background. -->
     <color name="icon_bg">#0B1220</color>
     <style name="Theme.Rytmo" parent="android:Theme.Material.NoActionBar">

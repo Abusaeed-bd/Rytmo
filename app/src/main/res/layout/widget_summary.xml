@@ -34,14 +34,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="—"
-                android:textColor="#2DD4BF"
+                android:textColor="#CFE3B4"
                 android:textSize="24sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_recovery_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#9FB3C8"
+                android:textColor="#AFC6A9"
                 android:textSize="11sp" />
         </LinearLayout>
         <LinearLayout
@@ -55,14 +55,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="—"
-                android:textColor="#A5B4FC"
+                android:textColor="#D7E8BC"
                 android:textSize="24sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_sleep_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#9FB3C8"
+                android:textColor="#AFC6A9"
                 android:textSize="11sp" />
         </LinearLayout>
         <LinearLayout
@@ -76,14 +76,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="—"
-                android:textColor="#FBBF24"
+                android:textColor="#F2A96B"
                 android:textSize="24sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_load_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#9FB3C8"
+                android:textColor="#AFC6A9"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>

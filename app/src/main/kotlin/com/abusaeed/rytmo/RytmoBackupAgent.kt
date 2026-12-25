@@ -9,7 +9,7 @@ import com.abusaeed.rytmo.data.Settings
 
 /**
  * Android's own backup to the user's Google account, only when the user has switched it on.
- * The app itself still has no internet permission.
+ * The app sends none of this itself; its only use of the internet is the optional weather.
  */
 class RytmoBackupAgent : BackupAgent() {
     override fun onFullBackup(data: FullBackupDataOutput) {

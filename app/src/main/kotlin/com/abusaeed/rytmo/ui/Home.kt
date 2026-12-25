@@ -6,21 +6,19 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,30 +49,20 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
 
 private val DAY = DateTimeFormatter.ofPattern("EEE · d MMM", Locale.ENGLISH)
 
@@ -86,20 +74,16 @@ fun Greeting(name: String, onProfile: () -> Unit) {
         in 12..16 -> tr("Good afternoon,", "শুভ অপরাহ্ন,")
         else -> tr("Good evening,", "শুভ সন্ধ্যা,")
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(
-                DAY.format(LocalDate.now()).uppercase(Locale.ENGLISH),
-                color = Palette.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp,
-            )
-            Text(hello, fontFamily = NumberFont, fontWeight = FontWeight.Light, fontSize = 27.sp, lineHeight = 33.sp)
+            Text("$hello ${DAY.format(LocalDate.now())}", color = Palette.Muted, fontSize = 13.sp)
             Text(
                 name.ifBlank { "Abeat" },
-                fontFamily = NumberFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp,
+                fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 34.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        Avatar(name, 50, Modifier.clip(CircleShape).border(2.dp, Palette.Brand, CircleShape).clickable(onClick = onProfile))
+        Avatar(name, 46, Modifier.clip(CircleShape).border(1.dp, Palette.Brand, CircleShape).clickable(onClick = onProfile))
     }
 }
 
@@ -137,6 +121,8 @@ object Glyph {
     const val RESTORE = "M12 15V4M7 9l5-5 5 5M5 20h14"
     const val EYE_OFF = "M3 3l18 18M10 6c5-.5 9 2.5 11 6c-.6 1.2-1.6 2.5-3 3.5M6.5 7.5C5 8.7 3.7 10.2 3 12c2 4.5 7.5 7 12 5.500"
     const val TRASH = "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"
+    const val PEN = "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"
+    const val BELL = "M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"
     const val SPARK = "M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 15l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"
 }
 
@@ -230,64 +216,6 @@ fun PulseLine(color: Color, modifier: Modifier, period: Int = 2400) {
     }
 }
 
-private const val TICKS = 48
-
-private fun DrawScope.ticks(count: Int, color: Color) {
-    val unit = size.width / 300f
-    val middle = Offset(150f * unit, 150f * unit)
-    repeat(count) {
-        val angle = (135f + (it + 0.2f) * 270f / TICKS) * PI.toFloat() / 180f
-        val direction = Offset(cos(angle), sin(angle))
-        drawLine(color, middle + direction * (113f * unit), middle + direction * (139f * unit), strokeWidth = 4f * unit)
-    }
-}
-
-/** The big open ring. [fraction] is what has been filled so far, so it can grow from zero. */
-@Composable
-fun ScoreRing(fraction: Float, centre: String, label: String, word: String, color: Color, onReplay: () -> Unit) {
-    val transition = rememberInfiniteTransition(label = "glow")
-    val glow by transition.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(2500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "glow",
-    )
-    val description = "$label $centre, $word"
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .size(300.dp, 272.dp)
-                .semantics { contentDescription = description }
-                .clickable(onClick = onReplay),
-        ) {
-            Canvas(Modifier.size(300.dp)) {
-                val unit = size.width / 300f
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(color.copy(alpha = 0.12f + 0.12f * glow), Color.Transparent),
-                        center = Offset(150f * unit, 150f * unit),
-                        radius = (150f + 10f * glow) * unit,
-                    ),
-                    radius = 160f * unit,
-                    center = Offset(150f * unit, 150f * unit),
-                )
-                ticks(TICKS, Palette.Line)
-                ticks((TICKS * fraction).roundToInt(), color)
-            }
-            // Sized in dp, so a large system font does not push the number out of the ring.
-            val density = LocalDensity.current
-            fun fixed(size: Dp): TextUnit = with(density) { size.toSp() }
-            Column(Modifier.fillMaxWidth().padding(top = 62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label.uppercase(), color = Palette.Muted, fontSize = fixed(11.dp), lineHeight = fixed(16.dp), fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                Text(centre, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = fixed(100.dp), lineHeight = fixed(112.dp))
-                Text(
-                    word,
-                    Modifier.clip(CircleShape).background(color.copy(alpha = 0.16f)).padding(horizontal = 16.dp, vertical = 4.dp),
-                    color = color, fontSize = fixed(14.dp), lineHeight = fixed(20.dp), fontWeight = FontWeight.Bold,
-                )
-                PulseLine(Palette.Brand, Modifier.padding(top = 6.dp).size(132.dp, 34.dp))
-            }
-        }
-    }
-}
-
 /** Slides up into place; [index] delays each one a little more than the last. */
 @Composable
 fun Rise(index: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -303,31 +231,6 @@ fun Rise(index: Int, modifier: Modifier = Modifier, content: @Composable () -> U
             translationY = (1f - progress.value) * 22.dp.toPx()
         },
     ) { content() }
-}
-
-@Composable
-fun AdviceCard(text: String) {
-    val shape = RoundedCornerShape(22.dp)
-    Row(
-        Modifier.fillMaxWidth().clip(shape).background(Palette.Card).border(1.dp, Palette.Line, shape).padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Brand), contentAlignment = Alignment.Center) {
-            val transition = rememberInfiniteTransition(label = "spark")
-            val step by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1300), RepeatMode.Reverse), label = "spark")
-            GlyphIcon(
-                Glyph.SPARK, Palette.OnBrand, 22.dp,
-                Modifier.graphicsLayer {
-                    alpha = 0.55f + 0.45f * step
-                    scaleX = 1f + 0.08f * step
-                    scaleY = scaleX
-                },
-                filled = true,
-            )
-        }
-        Text(text, fontSize = 13.5.sp, lineHeight = 20.sp)
-    }
 }
 
 /**
@@ -347,18 +250,14 @@ fun MetricCard(
     icon: @Composable () -> Unit,
     extra: (@Composable () -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
-            .clip(shape)
-            .background(Palette.Card)
-            .background(Brush.linearGradient(listOf(color.copy(alpha = 0.17f), color.copy(alpha = 0.03f))))
-            .border(1.dp, color.copy(alpha = 0.24f), shape)
+            .glass()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(14.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            Text(title, Modifier.weight(1f), color = Palette.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
             icon()
         }
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
@@ -389,47 +288,32 @@ private fun Tab.glyph() = when (this) {
     Tab.INSIGHTS -> Glyph.BARS
 }
 
-/** The bar floats above the page; the chosen tab stretches to show its name. */
+/** The bar floats above the page; the chosen tab sits on a soft pill. */
 @Composable
 fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    val fade = Brush.verticalGradient(listOf(Palette.Bg.copy(alpha = 0f), Palette.Bg.copy(alpha = 0.95f)))
-    BoxWithConstraints(Modifier.fillMaxWidth().background(fade).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp, top = 4.dp)) {
-        val item = 48.dp
-        val wide = min(136.dp, maxWidth - 16.dp - item * (Tab.entries.size - 1))
-        val shape = RoundedCornerShape(34.dp)
+    val fade = Brush.verticalGradient(listOf(Palette.Bg.copy(alpha = 0f), Palette.Bg.copy(alpha = 0.92f)))
+    val shape = RoundedCornerShape(28.dp)
+    Box(Modifier.fillMaxWidth().background(fade).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp, top = 6.dp)) {
         Row(
-            Modifier.fillMaxWidth().clip(shape).background(Palette.Nav).border(1.dp, Palette.Line, shape).padding(8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            // Nearly solid under the glass, so the page does not show through the names.
+            Modifier.fillMaxWidth().clip(shape).background(Palette.Bg.copy(alpha = 0.93f)).glass(shape, strong = true).padding(vertical = 8.dp),
         ) {
             Tab.entries.forEach { tab ->
                 val on = tab == selected
-                val width by animateDpAsState(
-                    if (on) wide else item,
-                    spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
-                    label = "width",
-                )
-                val background by animateColorAsState(if (on) Palette.Brand else Palette.Brand.copy(alpha = 0f), label = "background")
-                val content = if (on) Palette.OnBrand else Palette.NavInk
-                val name = tr(tab.en, tab.bn)
-                Row(
-                    Modifier
-                        .width(width)
-                        .height(50.dp)
-                        .clip(CircleShape)
-                        .background(background)
-                        .semantics { contentDescription = name }
-                        .clickable { onSelect(tab) },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                val pill by animateColorAsState(Palette.Brand.copy(alpha = if (on) 0.22f else 0f), label = "pill")
+                val content = if (on) Palette.Brand else Palette.NavInk
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).selectable(selected = on, role = Role.Tab) { onSelect(tab) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    GlyphIcon(tab.glyph(), content, 23.dp)
-                    if (on) {
-                        Text(
-                            name, Modifier.padding(start = 8.dp), color = content,
-                            fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
+                    Box(Modifier.size(44.dp, 30.dp).clip(CircleShape).background(pill), contentAlignment = Alignment.Center) {
+                        GlyphIcon(tab.glyph(), content, 22.dp)
                     }
+                    Text(
+                        tr(tab.en, tab.bn), color = content, fontSize = 10.5.sp,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

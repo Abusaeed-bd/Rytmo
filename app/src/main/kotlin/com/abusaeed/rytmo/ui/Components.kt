@@ -1,7 +1,6 @@
 package com.abusaeed.rytmo.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,14 +20,11 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(Palette.Card)
-            .border(1.dp, Palette.Line, shape)
-            .padding(14.dp),
+            .glass()
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content,
     )

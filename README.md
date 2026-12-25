@@ -8,7 +8,7 @@ Android app that reads data from the Kieslect BioKoop tracker (through Kstyle OS
 
 ## Version 0.1
 - Reads heart rate, HRV, SpO₂, sleep, steps and active calories from Health Connect (read only)
-- Saves readings and daily summaries on the phone (no internet permission)
+- Saves readings and daily summaries on the phone
 - Sleep detail, health monitor, load, trends, journal, hand-written logs and a rule-based coach
 - Optional backup to the user's Google account or to a file, app lock and screenshot block
 - Home screen with a draft Recovery score that shows how it was calculated
@@ -67,3 +67,13 @@ made-up packets only. What it reads is merged with Kstyle's Health Connect data:
 reading; overlapping sleep, the longer record.
 
 Never commit Bluetooth logs: they hold the pairing code and personal readings.
+
+## Glass design and weather (0.14)
+
+Deep green with glass cards and a painted leaf backdrop (`ui/Glass.kt`); Lora for headings
+(SIL Open Font License, in `app/src/main/assets/licenses`).
+
+Weather is off until the person switches it on. It is the only use of the internet by the app
+itself: a position rounded to one decimal, or a typed city name, goes to
+[Open-Meteo](https://open-meteo.com) (free for non-commercial use, data CC BY 4.0). No health data is
+sent. A paid app would need Open-Meteo's commercial plan.

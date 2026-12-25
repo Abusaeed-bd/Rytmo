@@ -143,6 +143,27 @@ class Settings(context: Context) {
         get() = prefs.getString("bedSent", "").orEmpty()
         set(value) = prefs.edit().putString("bedSent", value).apply()
 
+    /** "" is off, "here" uses the phone's rough location, "city" a place that was typed. */
+    var weatherMode: String
+        get() = prefs.getString("weatherMode", "").orEmpty()
+        set(value) = prefs.edit().putString("weatherMode", value).apply()
+
+    var weatherCity: String
+        get() = prefs.getString("weatherCity", "").orEmpty()
+        set(value) = prefs.edit().putString("weatherCity", value).apply()
+
+    /** The typed city's position, already coarse. */
+    var weatherPlace: Pair<Double, Double>?
+        get() = if (prefs.contains("weatherLat")) {
+            prefs.getFloat("weatherLat", 0f).toDouble() to prefs.getFloat("weatherLon", 0f).toDouble()
+        } else null
+        set(value) {
+            val edit = prefs.edit()
+            if (value == null) edit.remove("weatherLat").remove("weatherLon")
+            else edit.putFloat("weatherLat", value.first.toFloat()).putFloat("weatherLon", value.second.toFloat())
+            edit.apply()
+        }
+
     fun clear() {
         val language = prefs.getString("language", "en")
         prefs.edit().clear().putString("language", language).apply()

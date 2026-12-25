@@ -58,6 +58,7 @@ fun TodayScreen(
     privacy: Privacy,
     viewModel: HomeViewModel,
     open: (Tab) -> Unit,
+    openBand: () -> Unit,
 ) {
     val date = LocalDate.now()
     val zone = ZoneId.systemDefault()
@@ -82,36 +83,52 @@ fun TodayScreen(
 
     val target = LoadTarget.daily(date, state.days, profile.sleepNeedMin)
     val (word, color) = recoveryWord(recovery)
-    ScoreRing(
-        fraction = p * when (recovery) {
-            is Recovery.Ready -> recovery.score / 100f
-            is Recovery.Calibrating -> recovery.nights / recovery.required.toFloat()
-            is Recovery.Missing -> 0f
-        },
-        centre = when (recovery) {
-            is Recovery.Ready -> up(recovery.score).toString()
-            is Recovery.Calibrating -> "${recovery.nights}/${recovery.required}"
-            is Recovery.Missing -> "—"
-        },
-        label = tr("Recovery", "রিকভারি"),
-        word = word,
-        color = color,
-    ) { replay++ }
-
+    var why by rememberSaveable { mutableStateOf(false) }
     val asleep = day?.asleepMin
-    Rise(0) {
-        AdviceCard(
-            when {
+
+    Rise(0) { WeatherRow(viewModel.weather) }
+
+    Rise(1) {
+        HeroCard(
+            headline = headline(recovery),
+            advice = when {
                 asleep == null -> tr(
                     "No sleep data for last night yet. Open Kstyle to sync the band.",
                     "গত রাতের ঘুমের ডেটা এখনো নেই। ব্যান্ড sync করতে Kstyle খুলুন।",
                 )
                 profile.sleepNeedMin - asleep >= 15 -> tr(
-                    "You slept ${hm(profile.sleepNeedMin - asleep)} less than you need. An early night will help.",
-                    "দরকারের চেয়ে ${hm(profile.sleepNeedMin - asleep)} কম ঘুমিয়েছেন। আজ আগে ঘুমালে ভালো হবে।",
+                    "You slept ${hm(profile.sleepNeedMin - asleep)} less than you need.",
+                    "দরকারের চেয়ে ${hm(profile.sleepNeedMin - asleep)} কম ঘুমিয়েছেন।",
                 )
-                else -> tr("You got about the sleep you need. A good base for the day.", "দরকার মতো ঘুম হয়েছে। দিনের ভালো শুরু।")
+                else -> tr("You got about the sleep you need.", "দরকার মতো ঘুম হয়েছে।")
             },
+            fraction = p * when (recovery) {
+                is Recovery.Ready -> recovery.score / 100f
+                is Recovery.Calibrating -> recovery.nights / recovery.required.toFloat()
+                is Recovery.Missing -> 0f
+            },
+            centre = when (recovery) {
+                is Recovery.Ready -> up(recovery.score).toString()
+                is Recovery.Calibrating -> "${recovery.nights}/${recovery.required}"
+                is Recovery.Missing -> "—"
+            },
+            word = word,
+            wordColor = color,
+            onReplay = { replay++ },
+            onWhy = { why = !why },
+        )
+    }
+    if (why) RecoveryExplained(recovery)
+
+    Rise(2) {
+        Shortcuts(
+            listOf(
+                Triple(Glyph.MOON, tr("Sleep", "ঘুম")) { open(Tab.SLEEP) },
+                Triple(Glyph.HEART, tr("Heart", "হার্ট")) { open(Tab.BODY) },
+                Triple(Glyph.FLAME, tr("Activity", "চলাফেরা")) { open(Tab.ACTIVITY) },
+                Triple(Glyph.PEN, tr("Journal", "জার্নাল")) { open(Tab.INSIGHTS) },
+                Triple(Glyph.BAND, tr("Band", "ব্যান্ড"), openBand),
+            ),
         )
     }
 
@@ -130,60 +147,42 @@ fun TodayScreen(
     val oxygen = latestOxygen?.value ?: day?.spo2
     val none = tr("No reading", "রিডিং নেই")
 
+    Heading(tr("Today", "আজ"))
     CardRow {
-        Rise(1, Modifier.weight(1f)) {
-            val score = sleepScore?.score
-            MetricCard(
-                tr("Sleep", "ঘুম"), score?.let { up(it).toString() } ?: "—", "",
-                asleep?.let { tr("${hm(it)} of ${hm(profile.sleepNeedMin)}", "${hm(it)} / ${hm(profile.sleepNeedMin)}") } ?: none,
-                Palette.Sleep, Modifier.fillMaxWidth(), fraction = score?.let { p * it / 100f },
-                onClick = { open(Tab.SLEEP) },
-                icon = { MovingIcon(Glyph.MOON, Palette.Sleep, Motion.SWAY, period = 4000) },
-            )
+        Rise(3, Modifier.weight(1f)) {
+            SmallCard(
+                tr("Sleep", "ঘুম"), sleepScore?.let { up(it.score).toString() } ?: "—",
+                asleep?.let { hm(it) } ?: none, Modifier.fillMaxWidth(), { open(Tab.SLEEP) },
+            ) { NightBars((5L downTo 0L).map { state.days.on(date.minusDays(it))?.asleepMin }, p) }
         }
-        Rise(2, Modifier.weight(1f)) {
+        Rise(4, Modifier.weight(1f)) {
             val load = day?.load
-            MetricCard(
-                tr("Load", "লোড"), load?.let { decimal(it * p) } ?: "—", "",
+            SmallCard(
+                tr("Load", "লোড"), load?.let { decimal(it * p) } ?: "—",
                 when {
-                    profile.age == 0 -> tr("Add date of birth", "জন্ম তারিখ দিন")
+                    profile.age == 0 -> tr("Add birth date", "জন্ম তারিখ দিন")
                     target == null -> tr("of 21", "২১-এর মধ্যে")
                     else -> tr("goal ${decimal(target.low)}–${decimal(target.high)}", "লক্ষ্য ${decimal(target.low)}–${decimal(target.high)}")
                 },
-                Palette.MoveDeep, Modifier.fillMaxWidth(), fraction = load?.let { p * (it / 21.0).toFloat() },
-                onClick = { open(Tab.ACTIVITY) },
-                icon = { MovingIcon(Glyph.FLAME, Palette.MoveDeep, Motion.FLICKER, period = 1400) },
-            )
+                Modifier.fillMaxWidth(), { open(Tab.ACTIVITY) },
+            ) { HalfArc(load?.let { p * (it / 21.0).toFloat() } ?: 0f) }
         }
-    }
-    CardRow {
-        Rise(3, Modifier.weight(1f)) {
-            val now = energy?.last()?.second
-            MetricCard(
-                tr("Energy", "এনার্জি"), now?.let { up(it).toString() } ?: "—", "",
-                energy?.let { tr("draft · from ${it.first().second}", "খসড়া · শুরু ${it.first().second}") } ?: tr("draft", "খসড়া"),
-                Palette.Energy, Modifier.fillMaxWidth(), fraction = now?.let { p * it / 100f },
-                icon = { MovingIcon(Glyph.BATTERY, Palette.Energy, Motion.BREATHE, filled = false) },
-            )
-        }
-        Rise(4, Modifier.weight(1f)) {
+        Rise(5, Modifier.weight(1f)) {
             val steps = day?.steps
             val goal = profile.stepGoal
-            MetricCard(
-                tr("Steps", "পদক্ষেপ"), steps?.let { number((it * p).roundToLong()) } ?: "—", "",
+            SmallCard(
+                tr("Steps", "পদক্ষেপ"), steps?.let { number((it * p).roundToLong()) } ?: "—",
                 when {
                     steps == null -> none
-                    steps >= goal -> tr("goal ${number(goal.toLong())} reached", "লক্ষ্য ${number(goal.toLong())} পূরণ")
-                    else -> tr("${number(goal - steps)} to go", "আর ${number(goal - steps)} বাকি")
+                    steps >= goal -> tr("goal reached", "লক্ষ্য পূরণ")
+                    else -> tr("${number(goal - steps)} to go", "আর ${number(goal - steps)}")
                 },
-                Palette.Move, Modifier.fillMaxWidth(), fraction = steps?.let { p * it / goal.toFloat() },
-                onClick = { open(Tab.ACTIVITY) },
-                icon = { MovingIcon(Glyph.WALKER, Palette.Move, Motion.BOB, filled = false, period = 900) },
-            )
+                Modifier.fillMaxWidth(), { open(Tab.ACTIVITY) },
+            ) { MovingIcon(Glyph.WALKER, Palette.Brand, Motion.BOB, filled = false, period = 900) }
         }
     }
     CardRow {
-        Rise(5, Modifier.weight(1f)) {
+        Rise(6, Modifier.weight(1f)) {
             val bpm = latestHeart?.value?.roundToInt()
             val beat = bpm?.let { (60_000 / it.coerceIn(30, 220)) } ?: 1000
             MetricCard(
@@ -199,7 +198,7 @@ fun TodayScreen(
                 },
             )
         }
-        Rise(6, Modifier.weight(1f)) {
+        Rise(7, Modifier.weight(1f)) {
             val percent = oxygen?.roundToInt()
             MetricCard(
                 tr("Blood oxygen", "রক্তে অক্সিজেন"), percent?.let { up(it).toString() } ?: "—", if (percent == null) "" else "%",
@@ -209,6 +208,17 @@ fun TodayScreen(
                 onClick = { open(Tab.BODY) },
                 icon = { MovingIcon(Glyph.DROP, Palette.Oxygen, Motion.BOB, period = 1800) },
             )
+        }
+    }
+    Rise(8) {
+        val now = energy?.last()?.second
+        TintCard {
+            CardHead(tr("Energy (draft)", "এনার্জি (খসড়া)"), Glyph.BATTERY, Palette.Energy, Motion.BREATHE, filled = false) {
+                BigValue(now?.let { up(it).toString() } ?: "—", size = 24)
+            }
+            Spacer(Modifier.height(8.dp))
+            GrowBar(now?.let { it / 100f } ?: 0f, Palette.Energy)
+            Muted(energy?.let { tr("Started the day at ${it.first().second}", "দিন শুরু ${it.first().second}") } ?: none)
         }
     }
 
@@ -245,7 +255,18 @@ fun TodayScreen(
         VitalLine("SpO₂", "%", HealthMonitor.check(date, state.days, 0.7) { it.spo2 }) { open(Tab.BODY) }
     }
 
-    RecoveryExplained(recovery)
+}
+
+/** One plain line about the day, from the recovery band. */
+@Composable
+private fun headline(recovery: Recovery): String = when (recovery) {
+    is Recovery.Ready -> when (recovery.band) {
+        Band.GOOD -> tr("Ready for a strong day", "আজ শরীর ভালো অবস্থায়")
+        Band.MODERATE -> tr("Take it steady today", "আজ স্বাভাবিক গতিতে চলুন")
+        Band.LOW -> tr("Go easy today", "আজ শরীরকে আরাম দিন")
+    }
+    is Recovery.Calibrating -> tr("Still learning your body", "আপনার শরীর চিনছি")
+    is Recovery.Missing -> tr("Waiting for last night", "গত রাতের ডেটার অপেক্ষা")
 }
 
 @Composable

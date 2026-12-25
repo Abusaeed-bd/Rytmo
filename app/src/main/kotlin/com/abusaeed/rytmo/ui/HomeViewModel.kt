@@ -124,6 +124,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         refresh()
     }
 
+    val weather = WeatherController(application, viewModelScope)
+
     override fun onCleared() = band.close()
 
     private val mutableProfile = MutableStateFlow(readProfile())
@@ -339,6 +341,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             job?.cancelAndJoin()
             withContext(Dispatchers.IO) { database.clearAllTables() }
             if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())
+            weather.turnOff()
             settings.clear()
             Background.schedule(getApplication())
             SummaryWidget.refresh(getApplication())

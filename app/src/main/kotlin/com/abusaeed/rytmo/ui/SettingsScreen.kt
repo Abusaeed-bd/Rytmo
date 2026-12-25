@@ -1,7 +1,6 @@
 package com.abusaeed.rytmo.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,15 +10,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -51,15 +53,11 @@ fun SettingsScreen(
     TextButton(onClick = onBack) { Text(tr("‹ Back", "‹ ফিরে যান")) }
     Title(tr("Settings", "সেটিংস"))
 
-    val shape = RoundedCornerShape(24.dp)
     Rise(0) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(Palette.Card)
-                .background(Brush.linearGradient(listOf(Palette.Brand.copy(alpha = 0.28f), Palette.Sleep.copy(alpha = 0.08f))))
-                .border(1.dp, Palette.Brand.copy(alpha = 0.35f), shape)
+                .glass(tint = Palette.Brand, strong = true)
                 .clickable(onClick = onProfile)
                 .padding(18.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -69,7 +67,7 @@ fun SettingsScreen(
             Column(Modifier.weight(1f)) {
                 Text(
                     profile.name.ifEmpty { tr("Your profile", "আপনার প্রোফাইল") },
-                    fontFamily = NumberFont, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    fontFamily = HeadingFont, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                 )
                 Muted(profile.googleEmail.ifEmpty { tr("Date of birth, height, goals, Google sign-in", "জন্ম তারিখ, উচ্চতা, লক্ষ্য, Google login") })
                 Pill(tr("Edit profile ›", "প্রোফাইল বদলান ›"), Palette.Brand, Modifier.padding(top = 8.dp))
@@ -154,6 +152,25 @@ fun SettingsScreen(
             )
         }
     }
+
+    val weather by viewModel.weather.state.collectAsStateWithLifecycle()
+    var weatherSetup by rememberSaveable { mutableStateOf(false) }
+    Section(tr("Weather", "আবহাওয়া")) {
+        SettingRow(
+            tr("Weather on Today", "Today-তে আবহাওয়া"),
+            sub = when (weather.mode) {
+                "here" -> tr("On, from your rough location", "চালু, আনুমানিক অবস্থান থেকে")
+                "city" -> tr("On, for ${weather.city}", "চালু, ${weather.city}")
+                else -> tr("Off. Nothing is sent over the internet", "বন্ধ। internet-এ কিছু যায় না")
+            },
+            onClick = { weatherSetup = true }, icon = Glyph.CLOUD, tint = Palette.Oxygen,
+        )
+        if (weather.on) {
+            Divide()
+            SettingRow(tr("Turn weather off", "আবহাওয়া বন্ধ করুন"), onClick = viewModel.weather::turnOff, icon = Glyph.EYE_OFF, tint = Palette.Muted)
+        }
+    }
+    if (weatherSetup) WeatherSetup(viewModel.weather) { weatherSetup = false }
 
     AutomaticSection(onChooseBand = onBand)
 

@@ -4,6 +4,8 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,7 +66,12 @@ fun RytmoApp(
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val photo by viewModel.photo.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalPrefs provides prefs, LocalPhoto provides photo) {
-        Screens(viewModel, onPrivacyChanged, onAppearanceChanged, onToggleLanguage)
+        Box(Modifier.fillMaxSize()) {
+            Backdrop()
+            CompositionLocalProvider(LocalContentColor provides Palette.Ink) {
+                Screens(viewModel, onPrivacyChanged, onAppearanceChanged, onToggleLanguage)
+            }
+        }
     }
 }
 
@@ -89,6 +96,7 @@ private fun Screens(
         viewModel.reloadPrivacy()
         viewModel.refresh()
         viewModel.band.automatic()
+        viewModel.weather.refresh()
     }
     LaunchedEffect(privacy.appLock, privacy.hideScreen) { onPrivacyChanged() }
 
@@ -103,6 +111,8 @@ private fun Screens(
     BackHandler(enabled = page == Page.TABS && tab != Tab.TODAY) { tab = Tab.TODAY }
 
     Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = Palette.Ink,
         bottomBar = { if (page == Page.TABS) FloatingBar(tab) { tab = it } },
     ) { padding ->
         // A new scroll position for every screen.
@@ -177,7 +187,7 @@ private fun Screens(
                                 }
                             }
                             when (tab) {
-                                Tab.TODAY -> TodayScreen(state, profile, notes, privacy, viewModel) { tab = it }
+                                Tab.TODAY -> TodayScreen(state, profile, notes, privacy, viewModel, { tab = it }, { page = Page.BAND })
                                 Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
                                 Tab.BODY -> BodyScreen(state, profile)
                                 Tab.ACTIVITY -> ActivityScreen(state, profile) { page = Page.PROFILE }
