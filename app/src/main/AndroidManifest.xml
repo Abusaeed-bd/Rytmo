@@ -27,7 +27,7 @@
         android:backupAgent=".RytmoBackupAgent"
         android:fullBackupOnly="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Rytmo"
+        android:label="Abeat"
         android:theme="@style/Theme.Rytmo">
 
         <activity

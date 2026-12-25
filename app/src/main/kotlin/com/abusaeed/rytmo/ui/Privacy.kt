@@ -78,7 +78,7 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
         SettingRow(
             tr("Save a backup file", "Backup ফাইল সেভ করুন"),
             sub = tr("To Drive or the phone", "Drive বা ফোনে"),
-            onClick = { save.launch("rytmo-backup-${LocalDate.now()}.gz") },
+            onClick = { save.launch("abeat-backup-${LocalDate.now()}.gz") },
         )
         Divide()
         SettingRow(tr("Restore from a file", "ফাইল থেকে ফিরিয়ে আনুন"), onClick = { restore.launch(arrayOf("*/*")) })
@@ -104,7 +104,7 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
         Divide()
         SwitchRow(tr("Block screenshots and previews", "screenshot ও preview আটকান"), privacy.hideScreen, viewModel::setHideScreen)
         Divide()
-        SettingRow(tr("Delete all Rytmo data", "Rytmo-র সব ডেটা মুছুন"), color = Palette.Bad, onClick = { deleting = true })
+        SettingRow(tr("Delete all app data", "অ্যাপের সব ডেটা মুছুন"), color = Palette.Bad, onClick = { deleting = true })
     }
 
     if (deleting) {
@@ -115,8 +115,8 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
                 Column {
                     Text(
                         tr(
-                            "Saved history, journal, logs and settings are removed and cannot be brought back without a backup file. Health Connect and Kstyle keep their data, and Rytmo can read it again if you keep access on.",
-                            "জমানো ইতিহাস, জার্নাল, লগ আর সেটিংস মুছে যাবে। backup ফাইল ছাড়া ফেরানো যাবে না। Health Connect আর Kstyle-এর ডেটা থাকবে, অনুমতি চালু থাকলে Rytmo আবার পড়তে পারবে।",
+                            "Saved history, journal, logs and settings are removed and cannot be brought back without a backup file. Health Connect and Kstyle keep their data, and Abeat Insight can read it again if you keep access on.",
+                            "জমানো ইতিহাস, জার্নাল, লগ আর সেটিংস মুছে যাবে। backup ফাইল ছাড়া ফেরানো যাবে না। Health Connect আর Kstyle-এর ডেটা থাকবে, অনুমতি চালু থাকলে Abeat Insight আবার পড়তে পারবে।",
                         ),
                     )
                 }

@@ -1,4 +1,6 @@
-# Rytmo
+# Abeat Insight
+
+(Formerly Rytmo. The package id, database and backup format keep the old name so updates keep the saved data.)
 
 **Personal Health Intelligence — Understand Your Body. Smarter.**
 

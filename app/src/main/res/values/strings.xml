@@ -8,7 +8,7 @@
     <string name="sync_failed">Could not read the data. Showing what is already saved.</string>
     <string name="unavailable">Health Connect is not available on this phone, or it needs an update.</string>
     <string name="permission_title">Allow Health Connect</string>
-    <string name="permission_body">Rytmo reads your heart rate, HRV, SpO₂, sleep, steps, distance, exercise and active calories. It only reads, and the data stays on this phone.</string>
+    <string name="permission_body">Abeat Insight reads your heart rate, HRV, SpO₂, sleep, steps, distance, exercise and active calories. It only reads, and the data stays on this phone.</string>
     <string name="permission_button">Allow access</string>
     <string name="partial_permission">Some data types are not allowed, so they show as missing.</string>
     <string name="open_health_connect">Open Health Connect</string>
@@ -42,8 +42,8 @@
     <string name="chart_note">Each dot is one reading. Gaps stay empty.</string>
     <string name="sleep_source">Sleep from %1$s</string>
     <string name="duration">%1$sh %2$sm</string>
-    <string name="privacy_title">How Rytmo uses your health data</string>
-    <string name="privacy_body">Rytmo only reads from Health Connect and, if you allow it, from your band over Bluetooth. It saves your readings, daily summaries and what you write in on this phone. The app has no internet permission. Signing in with Google is optional and only shows your name and email here; it is handled by Google Play services. If you switch backup on, Android copies the saved data to your own Google account, and you can also save a backup file yourself. It does not diagnose any condition.</string>
+    <string name="privacy_title">How Abeat Insight uses your health data</string>
+    <string name="privacy_body">Abeat Insight only reads from Health Connect and, if you allow it, from your band over Bluetooth. It saves your readings, daily summaries and what you write in on this phone. The app has no internet permission. Signing in with Google is optional and only shows your name and email here; it is handled by Google Play services. If you switch backup on, Android copies the saved data to your own Google account, and you can also save a backup file yourself. It does not diagnose any condition.</string>
     <string name="data_check">Data check</string>
     <string name="back">Back</string>
     <string name="copy_report">Copy report</string>
@@ -67,7 +67,7 @@
     <string name="total">total %1$s</string>
     <string name="count_range">%1$s readings · %2$s – %3$s</string>
     <string name="kstyle_only_title">Not available through Health Connect</string>
-    <string name="kstyle_only">Stress, Body Battery, Body Load and Kstyle’s own scores. Stress needs a direct band link; the scores we can work out ourselves.</string>
+    <string name="kstyle_only">Body Battery, Body Load and Kstyle’s own scores. Stress is read straight from the band; the scores we can work out ourselves.</string>
     <!-- The "Web application" client ID from Google Cloud. Not a secret. Sign-in is off while empty. -->
     <string name="google_web_client_id" translatable="false">667784619141-s4i351nok6onmee5eqf15nf6tu0mebju.apps.googleusercontent.com</string>
 </resources>

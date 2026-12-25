@@ -2,7 +2,7 @@
 <resources>
     <color name="bg">#04121F</color>
     <!-- The launcher icon keeps its own background. -->
-    <color name="icon_bg">#061416</color>
+    <color name="icon_bg">#0B1220</color>
     <style name="Theme.Rytmo" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
     </style>

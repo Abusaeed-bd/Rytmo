@@ -36,7 +36,6 @@ data class BandState(
     val readAt: Instant? = null,
     val battery: Int? = null,
     val live: BandReply.Live? = null,
-    val stress: BandReply.Stress? = null,
     val found: DayRaw = DayRaw(),
 )
 
@@ -59,7 +58,6 @@ class BandController(
             when (reply) {
                 is BandReply.Battery -> mutable.update { it.copy(battery = reply.percent) }
                 is BandReply.Live -> mutable.update { it.copy(live = reply) }
-                is BandReply.Stress -> mutable.update { it.copy(stress = reply) }
                 else -> {
                     val readings = Biokoop.readings(reply)
                     mutable.update { it.copy(found = it.found.plus(readings)) }
@@ -80,6 +78,7 @@ class BandController(
     }
 
     fun choose(address: String) {
+        if (address != settings.bandAddress) settings.bandReadDay = null
         settings.bandAddress = address
         look()
         read(stay = true)
@@ -104,10 +103,10 @@ class BandController(
         val address = settings.bandAddress
         if (address.isEmpty() || job?.isActive == true || !link.bluetoothOn()) return
         job = scope.launch {
-            mutable.update { it.copy(reading = true, answered = emptyMap(), found = DayRaw(), stress = null) }
+            mutable.update { it.copy(reading = true, answered = emptyMap(), found = DayRaw()) }
             try {
                 if (link.step != LinkStep.READY && !link.connect(address)) return@launch
-                ask()
+                val wholeDay = ask()
                 // The oldest night asked for may be cut off at its start, so it is not saved.
                 val zone = ZoneId.systemDefault()
                 val oldest = LocalDate.now(zone).minusDays(NIGHTS)
@@ -115,6 +114,8 @@ class BandController(
                     all.copy(sleep = all.sleep.filter { it.end.atZone(zone).toLocalDate().isAfter(oldest) })
                 }
                 if (!found.isEmpty) save(found)
+                // Only a read with no gap in it moves the mark forward, so a broken one is asked again.
+                if (wholeDay != null) settings.bandReadDay = wholeDay
                 mutable.update { it.copy(readAt = Instant.now()) }
             } catch (e: CancellationException) {
                 throw e
@@ -127,22 +128,26 @@ class BandController(
         }
     }
 
-    private suspend fun ask() {
+    /** Asks for everything. Returns today if the minutes of every day asked for were answered. */
+    private suspend fun ask(): LocalDate? {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         fun start(date: LocalDate) = date.atStartOfDay(zone).toInstant()
         fun end(date: LocalDate) = start(date.plusDays(1)).minusSeconds(1)
 
-        suspend fun part(part: BandPart, query: Biokoop.Query, from: LocalDate, to: LocalDate) {
+        suspend fun part(part: BandPart, query: Biokoop.Query, from: LocalDate, to: LocalDate): Boolean {
             val got = link.read(query, start(from), end(to)) != null
             mutable.update { it.copy(answered = it.answered + (part to (got || it.answered[part] == true))) }
+            return got
         }
         part(BandPart.BATTERY, Biokoop.Query.BATTERY, today, today)
         part(BandPart.SLEEP, Biokoop.Query.SLEEP, today.minusDays(NIGHTS), today)
         // One day at a time, as Kstyle asks for them.
-        part(BandPart.MINUTES, Biokoop.Query.MINUTES, today.minusDays(1), today.minusDays(1))
-        part(BandPart.MINUTES, Biokoop.Query.MINUTES, today, today)
-        part(BandPart.STRESS, Biokoop.Query.STRESS, today, today)
+        val days = Biokoop.daysToRead(today, settings.bandReadDay)
+        var all = true
+        for (day in days) if (!part(BandPart.MINUTES, Biokoop.Query.MINUTES, day, day)) all = false
+        for (day in days) part(BandPart.STRESS, Biokoop.Query.STRESS, day, day)
+        return today.takeIf { all }
     }
 
     private companion object {
@@ -158,12 +163,12 @@ class BandController(
     fun report(): String {
         val s = mutable.value
         return buildString {
-            appendLine("Rytmo band test")
+            appendLine("Abeat Insight band test")
             appendLine("Android ${Build.VERSION.RELEASE} (${Build.MANUFACTURER} ${Build.MODEL})")
             appendLine("allowed=${s.allowed} bluetooth=${s.bluetoothOn} devices=${s.devices.size} connected=${s.devices.count { it.connected }}")
             appendLine("step=${s.step} status=${link.status}")
             appendLine("answered=" + BandPart.entries.joinToString { "$it:${s.answered[it]}" })
-            appendLine("sleep=${s.found.sleep.size} hr=${s.found.heartRate.size} hrv=${s.found.hrv.size} spo2=${s.found.spo2.size} stress=${s.stress?.samples?.size ?: 0} live=${s.live != null}")
+            appendLine("sleep=${s.found.sleep.size} hr=${s.found.heartRate.size} hrv=${s.found.hrv.size} spo2=${s.found.spo2.size} stress=${s.found.stress.size} live=${s.live != null}")
             appendLine("packets=" + link.received.entries.joinToString { "${it.key}x${it.value}" })
         }
     }

@@ -137,5 +137,5 @@ fun SettingsScreen(
     PrivacyAndBackup(privacy, viewModel)
 
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-    Muted("Rytmo $version", Modifier.padding(start = 6.dp))
+    Muted("Abeat Insight $version", Modifier.padding(start = 6.dp))
 }

@@ -1,6 +1,7 @@
 package com.abusaeed.rytmo.domain
 
 import java.time.Instant
+import java.time.LocalDate
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -117,5 +118,27 @@ class BiokoopTest {
         val long = sleep(0, 400, Biokoop.SOURCE)
         val nap = sleep(900, 930, Sources.KSTYLE)
         assertEquals(listOf(long, nap), Sources.preferredSleep(listOf(nap, short, long)))
+    }
+
+    @Test
+    fun asksForEveryDaySinceTheLastRead() {
+        val today = LocalDate.of(2026, 3, 10)
+        // Never read: as far back as is asked for.
+        assertEquals(6, Biokoop.daysToRead(today, null).size)
+        // Read today or yesterday: yesterday and today.
+        assertEquals(listOf(today.minusDays(1), today), Biokoop.daysToRead(today, today))
+        assertEquals(listOf(today.minusDays(1), today), Biokoop.daysToRead(today, today.minusDays(1)))
+        // Closed for three days: those days too, starting with the one last read.
+        assertEquals(today.minusDays(3), Biokoop.daysToRead(today, today.minusDays(3)).first())
+        // Closed for a month: capped.
+        assertEquals(today.minusDays(5), Biokoop.daysToRead(today, today.minusDays(30)).first())
+    }
+
+    @Test
+    fun stressIsKeptAndComesBack() {
+        val at = Instant.ofEpochSecond(1_700_000_000)
+        val day = DayRaw().plus(Biokoop.readings(BandReply.Stress(listOf(Sample(at, 40.0, Biokoop.SOURCE)))))
+        assertEquals(day, RawCodec.decode(RawCodec.encode(day)))
+        assertEquals(1, day.plus(day).stress.size)
     }
 }

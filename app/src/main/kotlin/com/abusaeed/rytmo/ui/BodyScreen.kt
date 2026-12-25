@@ -129,10 +129,28 @@ fun BodyScreen(state: HomeState) {
         }
     }
 
+    val stress = state.today?.stress.orEmpty().sortedBy { it.time }
     Rise(4) {
         TintCard {
-            CardHead("Stress", Glyph.LOCK, Palette.Muted, filled = false) { Pill(tr("Later", "পরে"), Palette.Warn) }
-            Muted(tr("Needs a direct link to the band, which is not built yet.", "ব্যান্ডের সাথে সরাসরি সংযোগ লাগবে, যা এখনো বানানো হয়নি।"))
+            CardHead(tr("Stress today", "আজকের stress"), Glyph.PULSE, Palette.Energy, Motion.BREATHE) {
+                stress.lastOrNull()?.let { BigValue("${it.value.roundToInt()}", "", Palette.Energy, 26) }
+            }
+            if (stress.isEmpty()) {
+                Muted(
+                    tr(
+                        "No readings. Read the band in Settings, under BioKoop band.",
+                        "রিডিং নেই। Settings-এর BioKoop ব্যান্ড থেকে পড়ুন।",
+                    ),
+                )
+            } else {
+                Muted(tr("latest, at ${clock(stress.last().time)}", "সর্বশেষ, ${clock(stress.last().time)}-এ"))
+                if (stress.size > 1) TimeChart(stress.map { it.time to it.value }, start, end, listOf(30, 60, 80), Palette.Energy, "Stress")
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(tr("Average ${stress.map { it.value }.average().roundToInt()}", "গড় ${stress.map { it.value }.average().roundToInt()}"), Palette.Energy)
+                    Pill(tr("Highest ${stress.maxOf { it.value }.roundToInt()}", "সর্বোচ্চ ${stress.maxOf { it.value }.roundToInt()}"), Palette.Warn)
+                }
+                Muted(tr("The band's own number, not a medical measure.", "ব্যান্ডের নিজস্ব সংখ্যা, চিকিৎসার মাপ নয়।"))
+            }
         }
     }
 }

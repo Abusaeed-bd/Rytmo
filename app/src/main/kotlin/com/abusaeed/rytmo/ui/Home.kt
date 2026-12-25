@@ -94,7 +94,7 @@ fun Greeting(name: String, onProfile: () -> Unit) {
             )
             Text(hello, fontFamily = NumberFont, fontWeight = FontWeight.Light, fontSize = 27.sp, lineHeight = 33.sp)
             Text(
-                name.ifBlank { "Rytmo" },
+                name.ifBlank { "Abeat" },
                 fontFamily = NumberFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )

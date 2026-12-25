@@ -11,8 +11,10 @@ data class DayRaw(
     val hrv: List<Sample> = emptyList(),
     val spo2: List<Sample> = emptyList(),
     val sleep: List<SleepSession> = emptyList(),
+    /** The band's own stress number, one reading a minute. Only the band gives it. */
+    val stress: List<Sample> = emptyList(),
 ) {
-    val isEmpty get() = heartRate.isEmpty() && hrv.isEmpty() && spo2.isEmpty() && sleep.isEmpty()
+    val isEmpty get() = heartRate.isEmpty() && hrv.isEmpty() && spo2.isEmpty() && sleep.isEmpty() && stress.isEmpty()
 
     /** Nothing already saved is lost just because an app no longer offers it. */
     fun plus(newer: DayRaw): DayRaw {
@@ -24,6 +26,7 @@ data class DayRaw(
             merge(hrv, newer.hrv),
             merge(spo2, newer.spo2),
             (sleep.filter { it.source !in rewritten } + newer.sleep).sortedBy { it.start },
+            merge(stress, newer.stress),
         )
     }
 }
@@ -39,6 +42,7 @@ object RawCodec {
             samples("H", day.heartRate)
             samples("V", day.hrv)
             samples("O", day.spo2)
+            samples("K", day.stress)
             day.sleep.forEach { session ->
                 out.write("S|${session.start.toEpochMilli()}|${session.end.toEpochMilli()}|${session.source}\n")
                 session.stages.forEach {
@@ -54,6 +58,7 @@ object RawCodec {
         val hrv = mutableListOf<Sample>()
         val spo2 = mutableListOf<Sample>()
         val sleep = mutableListOf<SleepSession>()
+        val stress = mutableListOf<Sample>()
         fun time(text: String) = Instant.ofEpochMilli(text.toLong())
         GZIPInputStream(data.inputStream()).bufferedReader().forEachLine { line ->
             val part = line.split('|')
@@ -62,6 +67,7 @@ object RawCodec {
                 "H" -> heartRate += Sample(time(part[1]), part[2].toDouble(), part[3])
                 "V" -> hrv += Sample(time(part[1]), part[2].toDouble(), part[3])
                 "O" -> spo2 += Sample(time(part[1]), part[2].toDouble(), part[3])
+                "K" -> stress += Sample(time(part[1]), part[2].toDouble(), part[3])
                 "S" -> sleep += SleepSession(time(part[1]), time(part[2]), emptyList(), part[3])
                 "T" -> sleep.lastOrNull()?.let {
                     sleep[sleep.lastIndex] =
@@ -69,7 +75,7 @@ object RawCodec {
                 }
             }
         }
-        return DayRaw(heartRate, hrv, spo2, sleep)
+        return DayRaw(heartRate, hrv, spo2, sleep, stress)
     }
 }
 

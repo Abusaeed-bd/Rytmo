@@ -7,6 +7,7 @@ import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Load
 import com.abusaeed.rytmo.domain.RawCodec
 import com.abusaeed.rytmo.domain.RawData
+import com.abusaeed.rytmo.domain.Sample
 import com.abusaeed.rytmo.domain.Summarizer
 import com.abusaeed.rytmo.domain.keeping
 import com.abusaeed.rytmo.domain.withBand
@@ -52,19 +53,21 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
         SyncResult(stored(), health.day(granted, today, zone).withBand(band, zone))
     }
 
-    private suspend fun saveReadings(raw: RawData, zone: ZoneId, first: LocalDate) {
+    private suspend fun saveReadings(raw: RawData, zone: ZoneId, first: LocalDate, bandStress: List<Sample> = emptyList()) {
         val heartRate = raw.heartRate.groupBy { it.time.atZone(zone).toLocalDate() }
         val hrv = raw.hrv.groupBy { it.time.atZone(zone).toLocalDate() }
         val spo2 = raw.spo2.groupBy { it.time.atZone(zone).toLocalDate() }
         val sleep = raw.sleep.groupBy { it.end.atZone(zone).toLocalDate() }
+        val stress = bandStress.groupBy { it.time.atZone(zone).toLocalDate() }
         writing.withLock {
             val saved = dao.raw().associateBy { it.date }
-            (heartRate.keys + hrv.keys + spo2.keys + sleep.keys).filter { !it.isBefore(first) }.forEach { date ->
+            (heartRate.keys + hrv.keys + spo2.keys + sleep.keys + stress.keys).filter { !it.isBefore(first) }.forEach { date ->
                 val new = DayRaw(
                     heartRate[date].orEmpty(),
                     hrv[date].orEmpty(),
                     spo2[date].orEmpty(),
                     sleep[date].orEmpty(),
+                    stress[date].orEmpty(),
                 )
                 val old = saved[date.toString()]?.let { RawCodec.decode(it.data) }
                 val merged = (old ?: DayRaw()).plus(new)
@@ -80,6 +83,7 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
             RawData(readings.heartRate, readings.hrv, readings.spo2, sleep = readings.sleep),
             zone,
             LocalDate.MIN,
+            readings.stress,
         )
     }
 
@@ -93,6 +97,7 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
                 all.hrv + day.hrv.filter { it.source == Biokoop.SOURCE },
                 all.spo2 + day.spo2.filter { it.source == Biokoop.SOURCE },
                 all.sleep + day.sleep.filter { it.source == Biokoop.SOURCE },
+                all.stress + day.stress,
             )
         }
         return all

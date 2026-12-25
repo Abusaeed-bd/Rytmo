@@ -121,6 +121,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("bandAuto", false)
         set(value) = prefs.edit().putBoolean("bandAuto", value).apply()
 
+    /** The last day up to which the band's minutes were all read. */
+    var bandReadDay: LocalDate?
+        get() = prefs.getString("bandReadDay", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        set(value) = prefs.edit().putString("bandReadDay", value?.toString()).apply()
+
     fun clear() {
         val language = prefs.getString("language", "en")
         prefs.edit().clear().putString("language", language).apply()

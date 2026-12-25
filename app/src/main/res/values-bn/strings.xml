@@ -8,7 +8,7 @@
     <string name="sync_failed">ডেটা পড়া যায়নি। আগে জমা থাকা ডেটা দেখানো হচ্ছে।</string>
     <string name="unavailable">এই ফোনে Health Connect নেই, অথবা আপডেট দরকার।</string>
     <string name="permission_title">Health Connect-এর অনুমতি দিন</string>
-    <string name="permission_body">Rytmo আপনার হার্ট রেট, HRV, SpO₂, ঘুম, পদক্ষেপ, দূরত্ব, ব্যায়াম ও অ্যাক্টিভ ক্যালরি পড়ে। শুধু পড়ে, আর ডেটা এই ফোনেই থাকে।</string>
+    <string name="permission_body">Abeat Insight আপনার হার্ট রেট, HRV, SpO₂, ঘুম, পদক্ষেপ, দূরত্ব, ব্যায়াম ও অ্যাক্টিভ ক্যালরি পড়ে। শুধু পড়ে, আর ডেটা এই ফোনেই থাকে।</string>
     <string name="permission_button">অনুমতি দিন</string>
     <string name="partial_permission">কিছু ডেটার অনুমতি দেওয়া নেই, তাই সেগুলো “ডেটা নেই” দেখাবে।</string>
     <string name="open_health_connect">Health Connect খুলুন</string>
@@ -42,8 +42,8 @@
     <string name="chart_note">প্রতিটি বিন্দু একটি রিডিং। ফাঁকা সময় ফাঁকাই থাকে।</string>
     <string name="sleep_source">ঘুমের উৎস: %1$s</string>
     <string name="duration">%1$sঘ %2$sমি</string>
-    <string name="privacy_title">Rytmo আপনার স্বাস্থ্য ডেটা কীভাবে ব্যবহার করে</string>
-    <string name="privacy_body">Rytmo শুধু Health Connect থেকে পড়ে। আপনি অনুমতি দিলে Bluetooth দিয়ে ব্যান্ড থেকেও পড়ে। আপনার রিডিং, দৈনিক সারাংশ আর আপনি যা লেখেন তা এই ফোনে জমা রাখে। অ্যাপের ইন্টারনেট অনুমতি নেই। Google login ঐচ্ছিক, শুধু আপনার নাম আর email এখানে দেখায়; কাজটা Google Play services করে। backup চালু করলে Android জমানো ডেটা আপনার নিজের Google account-এ কপি করে, আর আপনি নিজেও backup ফাইল সেভ করতে পারেন। অ্যাপটি কোনো রোগ নির্ণয় করে না।</string>
+    <string name="privacy_title">Abeat Insight আপনার স্বাস্থ্য ডেটা কীভাবে ব্যবহার করে</string>
+    <string name="privacy_body">Abeat Insight শুধু Health Connect থেকে পড়ে। আপনি অনুমতি দিলে Bluetooth দিয়ে ব্যান্ড থেকেও পড়ে। আপনার রিডিং, দৈনিক সারাংশ আর আপনি যা লেখেন তা এই ফোনে জমা রাখে। অ্যাপের ইন্টারনেট অনুমতি নেই। Google login ঐচ্ছিক, শুধু আপনার নাম আর email এখানে দেখায়; কাজটা Google Play services করে। backup চালু করলে Android জমানো ডেটা আপনার নিজের Google account-এ কপি করে, আর আপনি নিজেও backup ফাইল সেভ করতে পারেন। অ্যাপটি কোনো রোগ নির্ণয় করে না।</string>
     <string name="data_check">ডেটা যাচাই</string>
     <string name="back">ফিরে যান</string>
     <string name="copy_report">রিপোর্ট কপি</string>
@@ -67,5 +67,5 @@
     <string name="total">মোট %1$s</string>
     <string name="count_range">%1$sটি রিডিং · %2$s – %3$s</string>
     <string name="kstyle_only_title">Health Connect-এ পাওয়া যায় না</string>
-    <string name="kstyle_only">Stress, Body Battery, Body Load আর Kstyle-এর নিজের স্কোর। Stress-এর জন্য সরাসরি ব্যান্ড সংযোগ লাগবে; স্কোরগুলো আমরা নিজেরা হিসাব করতে পারব।</string>
+    <string name="kstyle_only">Body Battery, Body Load আর Kstyle-এর নিজের স্কোর। Stress সরাসরি ব্যান্ড থেকে পড়া হয়; স্কোরগুলো আমরা নিজেরা হিসাব করতে পারব।</string>
 </resources>

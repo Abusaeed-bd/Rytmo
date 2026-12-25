@@ -25,6 +25,8 @@ data class DayData(
     val sleep: List<SleepSession>,
     val notAllowed: Set<DataType>,
     val sleepAllowed: Boolean,
+    /** From the band itself; Health Connect has no such reading. */
+    val stress: List<Sample> = emptyList(),
 )
 
 /** The day as Health Connect gave it, with what Rytmo read from the band itself added. */
@@ -39,6 +41,7 @@ fun DayData.withBand(band: DayRaw, zone: ZoneId): DayData {
         readings = readings + added.filterValues { it.isNotEmpty() }
             .mapValues { (type, list) -> readings[type].orEmpty() + list },
         sleep = sleep + band.sleep.filter { it.end.atZone(zone).toLocalDate() == date },
+        stress = today(band.stress),
     )
 }
 
@@ -77,7 +80,7 @@ object DataCheck {
 
     /** Plain text the owner can copy and share to compare with another app. */
     fun report(day: DayData, zone: ZoneId): String = buildString {
-        appendLine("Rytmo data check ${day.date} ($zone)")
+        appendLine("Abeat Insight data check ${day.date} ($zone)")
         for (type in DataType.entries) {
             appendLine("== $type (${type.unit})")
             if (type in day.notAllowed) {

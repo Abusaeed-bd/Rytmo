@@ -107,7 +107,7 @@ fun DataCheckScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
 
 private fun copy(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("Rytmo", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText("Abeat Insight", text))
     Toast.makeText(context, R.string.copied, Toast.LENGTH_LONG).show()
 }
 

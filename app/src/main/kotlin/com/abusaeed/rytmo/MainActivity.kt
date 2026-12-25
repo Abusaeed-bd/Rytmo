@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    Text("RYTMO")
+                                    Text("ABEAT INSIGHT")
                                     Button(onClick = ::askToUnlock) { Text(tr("Unlock", "খুলুন")) }
                                 }
                             }
@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
 
     private fun askToUnlock() {
         @Suppress("DEPRECATION")
-        val intent = getSystemService(KeyguardManager::class.java).createConfirmDeviceCredentialIntent("Rytmo", null)
+        val intent = getSystemService(KeyguardManager::class.java).createConfirmDeviceCredentialIntent("Abeat Insight", null)
         if (intent == null) locked = false else confirm.launch(intent)
     }
 

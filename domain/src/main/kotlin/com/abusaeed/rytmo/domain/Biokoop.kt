@@ -2,6 +2,7 @@ package com.abusaeed.rytmo.domain
 
 import java.io.ByteArrayOutputStream
 import java.time.Instant
+import java.time.LocalDate
 
 /** What the band measured in one minute. Anything it did not measure stays null. */
 data class BandMinute(val time: Instant, val heartRate: Int?, val hrv: Int?, val spo2: Int?)
@@ -66,8 +67,22 @@ object Biokoop {
             DayRaw(samples { it.heartRate }, samples { it.hrv }, samples { it.spo2 })
         }
         is BandReply.Sleep -> DayRaw(sleep = reply.sessions)
+        is BandReply.Stress -> DayRaw(stress = reply.samples)
         else -> DayRaw()
     }
+
+    /**
+     * The days whose minutes should be asked for: everything since the last whole read, so that time
+     * the app was closed is filled in. Yesterday and today are always asked for, and never more than
+     * [MAX_DAYS] days. Oldest first.
+     */
+    fun daysToRead(today: LocalDate, lastRead: LocalDate?): List<LocalDate> {
+        val earliest = today.minusDays(MAX_DAYS - 1L)
+        val from = minOf(lastRead ?: earliest, today.minusDays(1))
+        return generateSequence(maxOf(from, earliest)) { it.plusDays(1) }.takeWhile { !it.isAfter(today) }.toList()
+    }
+
+    const val MAX_DAYS = 6
 
     /** Packets about pairing or about which device this is. They are never kept or shown. */
     fun isPrivate(packet: ByteArray): Boolean =

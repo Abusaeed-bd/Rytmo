@@ -124,7 +124,7 @@ private fun Screens(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Palette.Brand)
                         Spacer(Modifier.width(10.dp))
-                        Text("RYTMO", fontWeight = FontWeight.SemiBold, letterSpacing = 5.sp)
+                        Text("ABEAT INSIGHT", fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
                     }
                 }
 
@@ -155,8 +155,8 @@ private fun Screens(
                             Text(tr("Allow Health Connect", "Health Connect অনুমতি দিন"), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                             Muted(
                                 tr(
-                                    "Rytmo only reads your health data, and it stays on this phone.",
-                                    "Rytmo শুধু আপনার স্বাস্থ্য ডেটা পড়ে, আর ডেটা এই ফোনেই থাকে।",
+                                    "Abeat Insight only reads your health data, and it stays on this phone.",
+                                    "Abeat Insight শুধু আপনার স্বাস্থ্য ডেটা পড়ে, আর ডেটা এই ফোনেই থাকে।",
                                 ),
                             )
                             Button(onClick = { permissions.launch(viewModel.requestedPermissions) }) {

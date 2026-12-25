@@ -19,6 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abusaeed.rytmo.data.LinkStep
 import com.abusaeed.rytmo.domain.StageType
 import java.time.Duration
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** Reading the BioKoop directly. Kept apart from the everyday screens while it is being tried out. */
@@ -38,6 +42,7 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
     val state by band.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { band.look() }
+    var showAll by rememberSaveable { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { band.look() }
     // The line is held only while this screen is in front.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { band.close() }
@@ -52,15 +57,15 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
     TintCard {
         Muted(
             tr(
-                "Keep Kstyle OS installed. Rytmo only asks the band for its data and changes no setting on it. Keep the band connected (open Kstyle once if it is not).",
-                "Kstyle OS রেখে দিন। Rytmo ব্যান্ডের কাছে শুধু ডেটা চায়, কোনো সেটিং বদলায় না। ব্যান্ড সংযুক্ত রাখুন (না থাকলে Kstyle একবার খুলুন)।",
+                "Keep Kstyle OS installed. Abeat Insight only asks the band for its data and changes no setting on it. Keep the band connected (open Kstyle once if it is not).",
+                "Kstyle OS রেখে দিন। Abeat Insight ব্যান্ডের কাছে শুধু ডেটা চায়, কোনো সেটিং বদলায় না। ব্যান্ড সংযুক্ত রাখুন (না থাকলে Kstyle একবার খুলুন)।",
             ),
         )
     }
 
     if (!state.allowed) {
         TintCard {
-            Text(tr("Android has to allow Rytmo to use nearby devices.", "আশেপাশের ডিভাইস ব্যবহারের অনুমতি লাগবে।"))
+            Text(tr("Android has to allow Abeat Insight to use nearby devices.", "আশেপাশের ডিভাইস ব্যবহারের অনুমতি লাগবে।"))
             Button(onClick = { if (Build.VERSION.SDK_INT >= 31) permission.launch(Manifest.permission.BLUETOOTH_CONNECT) }) {
                 Text(tr("Allow", "অনুমতি দিন"))
             }
@@ -79,7 +84,10 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
         if (state.devices.isEmpty()) {
             SettingRow(tr("No device found", "কোনো ডিভাইস পাওয়া যায়নি"), sub = tr("Open Kstyle so the band connects", "Kstyle খুলুন যাতে ব্যান্ড সংযুক্ত হয়"))
         }
-        state.devices.forEachIndexed { index, device ->
+        // Only the band, so that earbuds and watches are not in the way.
+        val bands = state.devices.filter { it.address == state.address || it.name.contains("biokoop", ignoreCase = true) }
+        val shown = if (showAll || bands.isEmpty()) state.devices else bands
+        shown.forEachIndexed { index, device ->
             if (index > 0) Divide()
             SettingRow(
                 device.name,
@@ -88,6 +96,10 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
                 onClick = { band.choose(device.address) },
             )
         }
+        if (shown.size < state.devices.size) {
+            Divide()
+            SettingRow(tr("Show all devices", "সব ডিভাইস দেখান"), onClick = { showAll = true })
+        }
         Divide()
         SettingRow(tr("Look again", "আবার খুঁজুন"), color = Palette.Brand, onClick = band::look)
     }
@@ -95,7 +107,13 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
     if (state.address.isNotEmpty()) {
         TintCard {
             val status = when (state.step) {
-                LinkStep.NONE -> tr("Not connected", "সংযুক্ত নয়")
+                // The line is closed after a read, which is not a fault.
+                LinkStep.NONE -> when {
+                    state.reading -> tr("Connecting…", "সংযোগ হচ্ছে…")
+                    state.readAt == null -> tr("Not connected", "সংযুক্ত নয়")
+                    state.answered.values.any { it } -> tr("Reading finished", "পড়া শেষ")
+                    else -> tr("The band did not answer", "ব্যান্ড উত্তর দেয়নি")
+                }
                 LinkStep.CONNECTING -> tr("Connecting…", "সংযোগ হচ্ছে…")
                 LinkStep.FINDING_SERVICE, LinkStep.SUBSCRIBING -> tr("Setting up…", "প্রস্তুত হচ্ছে…")
                 LinkStep.READY -> tr("Listening to the band", "ব্যান্ডের কথা শুনছে")
@@ -154,7 +172,8 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
                 sub = heart?.let { clock(it.time) },
             )
             Divide()
-            val stress = state.stress?.samples.orEmpty()
+            val today = LocalDate.now()
+            val stress = state.found.stress.filter { it.time.atZone(ZoneId.systemDefault()).toLocalDate() == today }
             SettingRow(
                 tr("Stress today (average)", "আজকের stress (গড়)"),
                 value = value(BandPart.STRESS, if (stress.isEmpty()) "—" else "${Math.round(stress.map { it.value }.average())}"),
@@ -162,20 +181,10 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
         }
     }
 
-    state.stress?.samples?.takeIf { it.size > 1 }?.let { samples ->
-        TintCard {
-            CardHead(tr("Stress today", "আজকের stress"), Glyph.PULSE, Palette.Energy, Motion.BREATHE)
-            val from = samples.first().time.atZone(ZoneId.systemDefault()).toLocalDate()
-                .atStartOfDay(ZoneId.systemDefault()).toInstant()
-            TimeChart(samples.map { it.time to it.value }, from, samples.last().time, listOf(30, 60, 80), Palette.Energy, "Stress")
-            Muted(tr("The band's own number, not a medical measure.", "ব্যান্ডের নিজস্ব সংখ্যা, চিকিৎসার মাপ নয়।"))
-        }
-    }
-
     if (state.address.isNotEmpty()) {
         Section(tr("Options", "অপশন")) {
             SwitchRow(
-                tr("Read when Rytmo opens", "Rytmo খুললে নিজে পড়বে"),
+                tr("Read when the app opens", "অ্যাপ খুললে নিজে পড়বে"),
                 state.auto,
                 band::setAuto,
                 sub = tr("At most once in 10 minutes", "১০ মিনিটে সর্বোচ্চ একবার"),
@@ -192,6 +201,6 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
 
 private fun copyReport(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("Rytmo", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText("Abeat Insight", text))
     Toast.makeText(context, com.abusaeed.rytmo.R.string.copied, Toast.LENGTH_LONG).show()
 }

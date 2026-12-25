@@ -1,7 +1,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.1497" android:scaleY="0.1497" android:translateX="15.68" android:translateY="13.43">
-        <path android:pathData="M353.5,116.7 A170,170 0 1 1 158.5,116.7" android:fillColor="#00000000" android:strokeColor="#2DD4BF" android:strokeWidth="34" android:strokeLineCap="round" />
-        <path android:pathData="M150,264 H202 L232,186 L278,336 L308,264 H362" android:fillColor="#00000000" android:strokeColor="#2DD4BF" android:strokeWidth="32" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <group android:scaleX="0.3" android:scaleY="0.3" android:translateX="24" android:translateY="25.2">
+        <path android:pathData="M24,152 H54 L100,40 L146,152 H176" android:fillColor="#00000000" android:strokeColor="#2DD4BF" android:strokeWidth="15" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M72,116 H86 L97,92 L109,134 L117,116 H128" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" />
     </group>
 </vector>

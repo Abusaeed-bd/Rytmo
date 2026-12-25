@@ -320,8 +320,9 @@ private fun RecoveryExplained(recovery: Recovery) {
 fun Part(label: String, context: String, part: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            Text(label, Modifier.weight(1f), fontSize = 14.sp)
-            Muted(context)
+            // Both sides sit on one line of text, though their sizes differ.
+            Text(label, Modifier.weight(1f).alignByBaseline(), fontSize = 14.sp)
+            Muted(context, Modifier.alignByBaseline())
         }
         Bar(part / 100f)
     }
