@@ -121,6 +121,18 @@ class BiokoopTest {
     }
 
     @Test
+    fun anUnknownValueStopsReadingAndSaysWhich() {
+        val collector = Biokoop.Collector()
+        // Minute 5 is known, minute 7 carries value number 14, whose width is not known.
+        assertNull(collector.add(bytes("01c6aa01 00 00 00 $time 0005 80808002 0029")))
+        assertNull(collector.add(bytes("01c6aa01 01 0007 8020 62")))
+        val reply = collector.add(bytes("01c6aa01 fd 00")) as BandReply.Minutes
+        assertEquals(false, reply.complete)
+        assertEquals(1, reply.minutes.size)
+        assertTrue(reply.stopped!!.startsWith("fields [14] at minute 7"))
+    }
+
+    @Test
     fun asksForEveryDaySinceTheLastRead() {
         val today = LocalDate.of(2026, 3, 10)
         // Never read: as far back as is asked for.

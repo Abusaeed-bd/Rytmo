@@ -124,6 +124,9 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
             Text(status, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
             if (state.reading) LinearProgressIndicator(Modifier.fillMaxWidth())
             state.readAt?.let { Muted(tr("Read at ${clock(it)}", "পড়া হয়েছে ${clock(it)}")) }
+            if (state.partial && !state.reading) {
+                Muted(tr("Part of a day could not be understood. Please copy the test report.", "দিনের কিছু ডেটা বোঝা যায়নি। পরীক্ষার রিপোর্ট কপি করে দিন।"))
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { band.read(stay = true) }, enabled = !state.reading) { Text(tr("Read now", "এখন পড়ুন")) }
                 if (state.step == LinkStep.READY) TextButton(onClick = band::close) { Text(tr("Disconnect", "বিচ্ছিন্ন করুন")) }
@@ -192,7 +195,7 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
             Divide()
             SettingRow(
                 tr("Copy the test report", "পরীক্ষার রিপোর্ট কপি করুন"),
-                sub = tr("Counts only, no health values", "শুধু গোনা সংখ্যা, স্বাস্থ্যের কোনো মান নেই"),
+                sub = tr("Counts and times only, no health values", "শুধু গোনা সংখ্যা ও সময়, স্বাস্থ্যের কোনো মান নেই"),
                 onClick = { copyReport(context, band.report()) },
             )
         }

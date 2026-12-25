@@ -13,6 +13,7 @@ import com.abusaeed.rytmo.domain.DayRaw
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,6 +38,10 @@ data class BandState(
     val battery: Int? = null,
     val live: BandReply.Live? = null,
     val found: DayRaw = DayRaw(),
+    /** True if part of a day's answer could not be understood. */
+    val partial: Boolean = false,
+    /** How the reading went, for the test report. No measured values. */
+    val notes: List<String> = emptyList(),
 )
 
 /** Reading the band: connect, ask, save. */
@@ -59,11 +64,21 @@ class BandController(
                 is BandReply.Battery -> mutable.update { it.copy(battery = reply.percent) }
                 is BandReply.Live -> mutable.update { it.copy(live = reply) }
                 else -> {
+                    if (reply is BandReply.Minutes) note(reply)
                     val readings = Biokoop.readings(reply)
                     mutable.update { it.copy(found = it.found.plus(readings)) }
                 }
             }
         }
+    }
+
+    private fun note(reply: BandReply.Minutes) {
+        val time = DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault())
+        val span = if (reply.minutes.isEmpty()) "none" else
+            "${time.format(reply.minutes.first().time)}..${time.format(reply.minutes.last().time)}"
+        val line = "minutes records=${reply.minutes.size} $span complete=${reply.complete}" +
+            (reply.stopped?.let { " stopped: $it" } ?: "")
+        mutable.update { it.copy(notes = it.notes + line, partial = it.partial || !reply.complete) }
     }
 
     /** Looks again at the permission, Bluetooth and the known devices. */
@@ -103,7 +118,7 @@ class BandController(
         val address = settings.bandAddress
         if (address.isEmpty() || job?.isActive == true || !link.bluetoothOn()) return
         job = scope.launch {
-            mutable.update { it.copy(reading = true, answered = emptyMap(), found = DayRaw()) }
+            mutable.update { it.copy(reading = true, answered = emptyMap(), found = DayRaw(), partial = false, notes = emptyList()) }
             try {
                 if (link.step != LinkStep.READY && !link.connect(address)) return@launch
                 val wholeDay = ask()
@@ -145,7 +160,11 @@ class BandController(
         // One day at a time, as Kstyle asks for them.
         val days = Biokoop.daysToRead(today, settings.bandReadDay)
         var all = true
-        for (day in days) if (!part(BandPart.MINUTES, Biokoop.Query.MINUTES, day, day)) all = false
+        for (day in days) {
+            val got = part(BandPart.MINUTES, Biokoop.Query.MINUTES, day, day)
+            mutable.update { it.copy(notes = it.notes + "asked minutes of $day answered=$got") }
+            if (!got) all = false
+        }
         for (day in days) part(BandPart.STRESS, Biokoop.Query.STRESS, day, day)
         return today.takeIf { all }
     }
@@ -159,17 +178,18 @@ class BandController(
         link.close()
     }
 
-    /** What happened, with counts only: no readings, no address and no pairing code. */
+    /** What happened, with counts and times only: no readings, no address and no pairing code. */
     fun report(): String {
         val s = mutable.value
         return buildString {
             appendLine("Abeat Insight band test")
             appendLine("Android ${Build.VERSION.RELEASE} (${Build.MANUFACTURER} ${Build.MODEL})")
             appendLine("allowed=${s.allowed} bluetooth=${s.bluetoothOn} devices=${s.devices.size} connected=${s.devices.count { it.connected }}")
-            appendLine("step=${s.step} status=${link.status}")
+            appendLine("step=${s.step} status=${link.status} mtu=${link.mtu}")
             appendLine("answered=" + BandPart.entries.joinToString { "$it:${s.answered[it]}" })
             appendLine("sleep=${s.found.sleep.size} hr=${s.found.heartRate.size} hrv=${s.found.hrv.size} spo2=${s.found.spo2.size} stress=${s.found.stress.size} live=${s.live != null}")
             appendLine("packets=" + link.received.entries.joinToString { "${it.key}x${it.value}" })
+            s.notes.forEach(::appendLine)
         }
     }
 }

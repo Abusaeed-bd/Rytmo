@@ -13,8 +13,11 @@ sealed interface BandReply {
     data class Live(val time: Instant, val heartRate: Int) : BandReply
     data class Sleep(val sessions: List<SleepSession>) : BandReply
 
-    /** [complete] is false if part of the answer could not be read. */
-    data class Minutes(val minutes: List<BandMinute>, val complete: Boolean) : BandReply
+    /**
+     * [complete] is false if part of the answer could not be read; [stopped] then says why, with field
+     * numbers and positions only, never a measured value.
+     */
+    data class Minutes(val minutes: List<BandMinute>, val complete: Boolean, val stopped: String? = null) : BandReply
     data class Stress(val samples: List<Sample>) : BandReply
 }
 
@@ -215,11 +218,8 @@ object Biokoop {
         11 to 2, 12 to 1, 13 to 1, 17 to 2, 18 to 2, 26 to 2, 27 to 2,
     )
 
-    /**
-     * A list of which values follow (up to 4 bytes, the top bit saying another comes), then the values.
-     * Returns the values and where the next thing starts.
-     */
-    private fun values(data: ByteArray, from: Int): Pair<Map<Int, Int>, Int>? {
+    /** The numbers of the values that follow (up to 4 bytes, the top bit saying another comes). */
+    private fun fields(data: ByteArray, from: Int): Pair<List<Int>, Int> {
         var at = from
         var mask = 0L
         var bytes = 0
@@ -229,7 +229,13 @@ object Biokoop {
             bytes++
             if (byte < 128 || bytes == 4) break
         }
-        val present = (1..32).filter { it % 8 != 0 && mask shr (it - 1) and 1L == 1L }
+        return (1..32).filter { it % 8 != 0 && mask shr (it - 1) and 1L == 1L } to at
+    }
+
+    /** Which values follow, then the values. Returns them and where the next thing starts. */
+    private fun values(data: ByteArray, from: Int): Pair<Map<Int, Int>, Int>? {
+        val (present, start) = fields(data, from)
+        var at = start
         if (present.isEmpty()) return null
         val result = HashMap<Int, Int>()
         present.forEach { number ->
@@ -248,10 +254,19 @@ object Biokoop {
         val base = data.u32(1)
         val result = mutableListOf<BandMinute>()
         var at = 5
+        var stopped: String? = null
         while (at + 3 <= data.size) {
             val minute = data.u16(at)
-            val (values, next) = values(data, at + 2) ?: break
-            if (minute > 1439) break
+            if (minute > 1439) {
+                stopped = "not a minute, at byte $at of ${data.size}"
+                break
+            }
+            val read = values(data, at + 2)
+            if (read == null) {
+                stopped = "fields ${fields(data, at + 2).first} at minute $minute, byte $at of ${data.size}"
+                break
+            }
+            val (values, next) = read
             at = next
             result += BandMinute(
                 Instant.ofEpochSecond(base + minute * 60L),
@@ -260,7 +275,9 @@ object Biokoop {
                 values[SPO2]?.takeIf { it in 50..100 },
             )
         }
-        return BandReply.Minutes(result, complete = at == data.size)
+        val complete = at == data.size
+        if (!complete && stopped == null) stopped = "${data.size - at} bytes left over"
+        return BandReply.Minutes(result, complete, stopped)
     }
 
     /** A start time, then one byte for every minute. 0 and 1 are not readings. */

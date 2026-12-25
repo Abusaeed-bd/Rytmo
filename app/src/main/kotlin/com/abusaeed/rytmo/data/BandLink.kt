@@ -55,6 +55,10 @@ class BandLink(private val context: Context) {
     var status = 0
         private set
 
+    /** The largest packet agreed on, or 0 if the phone did not say. */
+    var mtu = 0
+        private set
+
     /** Packets received, counted by their first four bytes. No contents are kept. */
     val received = sortedMapOf<String, Int>()
 
@@ -203,7 +207,10 @@ class BandLink(private val context: Context) {
             line.discoverServices()
         }
 
-        override fun onMtuChanged(line: BluetoothGatt, mtu: Int, code: Int) = discover(line)
+        override fun onMtuChanged(line: BluetoothGatt, size: Int, code: Int) {
+            mtu = size
+            discover(line)
+        }
 
         override fun onServicesDiscovered(line: BluetoothGatt, code: Int) {
             status = code
