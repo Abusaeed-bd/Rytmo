@@ -112,6 +112,15 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("hideScreen", false)
         set(value) = prefs.edit().putBoolean("hideScreen", value).apply()
 
+    /** The band chosen for direct reading. Empty until one is chosen. */
+    var bandAddress: String
+        get() = prefs.getString("bandAddress", "").orEmpty()
+        set(value) = prefs.edit().putString("bandAddress", value).apply()
+
+    var bandAuto: Boolean
+        get() = prefs.getBoolean("bandAuto", false)
+        set(value) = prefs.edit().putBoolean("bandAuto", value).apply()
+
     fun clear() {
         val language = prefs.getString("language", "en")
         prefs.edit().clear().putString("language", language).apply()

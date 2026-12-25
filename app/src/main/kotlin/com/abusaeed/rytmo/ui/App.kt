@@ -52,7 +52,7 @@ enum class Tab(val icon: Int, val en: String, val bn: String) {
     INSIGHTS(R.drawable.ic_tab_insights, "Insights", "বিশ্লেষণ"),
 }
 
-private enum class Page { TABS, SETTINGS, PROFILE, CHECK }
+private enum class Page { TABS, SETTINGS, PROFILE, CHECK, BAND }
 
 @Composable
 fun RytmoApp(
@@ -88,6 +88,7 @@ private fun Screens(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.reloadPrivacy()
         viewModel.refresh()
+        viewModel.band.automatic()
     }
     LaunchedEffect(privacy.appLock, privacy.hideScreen) { onPrivacyChanged() }
 
@@ -129,6 +130,8 @@ private fun Screens(
 
                 if (page == Page.PROFILE) {
                     ProfileScreen(profile, notes, viewModel) { page = Page.SETTINGS }
+                } else if (page == Page.BAND) {
+                    BandScreen(viewModel.band) { page = Page.SETTINGS }
                 } else if (page == Page.SETTINGS) {
                     SettingsScreen(
                         profile = profile,
@@ -136,6 +139,7 @@ private fun Screens(
                         viewModel = viewModel,
                         onProfile = { page = Page.PROFILE },
                         onDataCheck = { page = Page.CHECK },
+                        onBand = { page = Page.BAND },
                         onHealthConnect = openHealthConnect,
                         onToggleLanguage = onToggleLanguage,
                         onAppearanceChanged = onAppearanceChanged,

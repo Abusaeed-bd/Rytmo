@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.abusaeed.rytmo.domain.Biokoop
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.DistanceUnit
 import com.abusaeed.rytmo.domain.EnergyUnit
@@ -98,6 +99,7 @@ fun minuteOfDay(time: Instant): Int = time.atZone(ZoneId.systemDefault()).toLoca
 
 fun appName(source: String): String = when (source) {
     Sources.KSTYLE -> "Kstyle OS"
+    Biokoop.SOURCE -> "BioKoop band"
     Sources.GOOGLE_FIT -> "Google Fit"
     "android" -> "Phone"
     else -> if (source.startsWith("com.android.healthconnect.phone")) "Phone" else source

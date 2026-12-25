@@ -1,0 +1,197 @@
+package com.abusaeed.rytmo.ui
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abusaeed.rytmo.data.LinkStep
+import com.abusaeed.rytmo.domain.StageType
+import java.time.Duration
+import java.time.ZoneId
+
+/** Reading the BioKoop directly. Kept apart from the everyday screens while it is being tried out. */
+@Composable
+fun BandScreen(band: BandController, onBack: () -> Unit) {
+    val state by band.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { band.look() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { band.look() }
+    // The line is held only while this screen is in front.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { band.close() }
+    DisposableEffect(band) { onDispose { band.close() } }
+    BackHandler(onBack = onBack)
+
+    TextButton(onClick = onBack) { Text(tr("‹ Back", "‹ ফিরে যান")) }
+    Title(
+        tr("BioKoop band", "BioKoop ব্যান্ড"),
+        tr("Experimental: read the band without waiting for Kstyle", "পরীক্ষামূলক: Kstyle-এর অপেক্ষা ছাড়া ব্যান্ড থেকে পড়া"),
+    )
+    TintCard {
+        Muted(
+            tr(
+                "Keep Kstyle OS installed. Rytmo only asks the band for its data and changes no setting on it. Keep the band connected (open Kstyle once if it is not).",
+                "Kstyle OS রেখে দিন। Rytmo ব্যান্ডের কাছে শুধু ডেটা চায়, কোনো সেটিং বদলায় না। ব্যান্ড সংযুক্ত রাখুন (না থাকলে Kstyle একবার খুলুন)।",
+            ),
+        )
+    }
+
+    if (!state.allowed) {
+        TintCard {
+            Text(tr("Android has to allow Rytmo to use nearby devices.", "আশেপাশের ডিভাইস ব্যবহারের অনুমতি লাগবে।"))
+            Button(onClick = { if (Build.VERSION.SDK_INT >= 31) permission.launch(Manifest.permission.BLUETOOTH_CONNECT) }) {
+                Text(tr("Allow", "অনুমতি দিন"))
+            }
+        }
+        return
+    }
+    if (!state.bluetoothOn) {
+        TintCard {
+            Text(tr("Turn Bluetooth on.", "Bluetooth চালু করুন।"))
+            TextButton(onClick = band::look) { Text(tr("Check again", "আবার দেখুন")) }
+        }
+        return
+    }
+
+    Section(tr("Your band", "আপনার ব্যান্ড")) {
+        if (state.devices.isEmpty()) {
+            SettingRow(tr("No device found", "কোনো ডিভাইস পাওয়া যায়নি"), sub = tr("Open Kstyle so the band connects", "Kstyle খুলুন যাতে ব্যান্ড সংযুক্ত হয়"))
+        }
+        state.devices.forEachIndexed { index, device ->
+            if (index > 0) Divide()
+            SettingRow(
+                device.name,
+                value = if (device.address == state.address) "✓" else null,
+                sub = if (device.connected) tr("connected now", "এখন সংযুক্ত") else tr("paired", "পেয়ার করা"),
+                onClick = { band.choose(device.address) },
+            )
+        }
+        Divide()
+        SettingRow(tr("Look again", "আবার খুঁজুন"), color = Palette.Brand, onClick = band::look)
+    }
+
+    if (state.address.isNotEmpty()) {
+        TintCard {
+            val status = when (state.step) {
+                LinkStep.NONE -> tr("Not connected", "সংযুক্ত নয়")
+                LinkStep.CONNECTING -> tr("Connecting…", "সংযোগ হচ্ছে…")
+                LinkStep.FINDING_SERVICE, LinkStep.SUBSCRIBING -> tr("Setting up…", "প্রস্তুত হচ্ছে…")
+                LinkStep.READY -> tr("Listening to the band", "ব্যান্ডের কথা শুনছে")
+                LinkStep.NO_SERVICE -> tr("This device is not the band", "এই ডিভাইসটি ব্যান্ড নয়")
+                LinkStep.LOST -> tr("The connection was lost", "সংযোগ কেটে গেছে")
+                LinkStep.FAILED -> tr("Could not connect", "সংযোগ করা যায়নি")
+            }
+            Text(status, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            if (state.reading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            state.readAt?.let { Muted(tr("Read at ${clock(it)}", "পড়া হয়েছে ${clock(it)}")) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { band.read(stay = true) }, enabled = !state.reading) { Text(tr("Read now", "এখন পড়ুন")) }
+                if (state.step == LinkStep.READY) TextButton(onClick = band::close) { Text(tr("Disconnect", "বিচ্ছিন্ন করুন")) }
+            }
+        }
+    }
+
+    state.live?.let { live ->
+        TintCard(Palette.Heart) {
+            CardHead(tr("Heart rate now", "এখনকার হার্ট রেট"), Glyph.HEART, Palette.Heart, Motion.BEAT, period = 900)
+            BigValue("${live.heartRate}", "bpm", size = 40)
+            Muted(clock(live.time))
+        }
+    }
+
+    if (state.answered.isNotEmpty()) {
+        Section(tr("What the band answered", "ব্যান্ড কী জানাল")) {
+            val missing = tr("no answer", "উত্তর আসেনি")
+            fun value(part: BandPart, text: String) = if (state.answered[part] == true) text else missing
+
+            SettingRow(tr("Battery", "ব্যাটারি"), value = value(BandPart.BATTERY, state.battery?.let { "$it%" } ?: "—"))
+            Divide()
+            val night = state.found.sleep.maxByOrNull { it.end }
+            val asleep = night?.stages.orEmpty().filter { it.type != StageType.AWAKE }
+                .sumOf { Duration.between(it.start, it.end).toMinutes() }.toInt()
+            SettingRow(
+                tr("Latest sleep", "সর্বশেষ ঘুম"),
+                value = value(BandPart.SLEEP, night?.let { hm(asleep) } ?: "—"),
+                sub = night?.let { "${clock(it.start)} – ${clock(it.end)}" },
+            )
+            Divide()
+            val hrv = state.found.hrv.maxByOrNull { it.time }
+            SettingRow("HRV", value = value(BandPart.MINUTES, hrv?.let { "${it.value.toInt()} ms" } ?: "—"), sub = hrv?.let { clock(it.time) })
+            Divide()
+            val oxygen = state.found.spo2.maxByOrNull { it.time }
+            SettingRow(
+                tr("Blood oxygen", "রক্তে অক্সিজেন"),
+                value = value(BandPart.MINUTES, oxygen?.let { "${it.value.toInt()}%" } ?: "—"),
+                sub = oxygen?.let { clock(it.time) },
+            )
+            Divide()
+            val heart = state.found.heartRate.maxByOrNull { it.time }
+            SettingRow(
+                tr("Heart rate", "হার্ট রেট"),
+                value = value(BandPart.MINUTES, heart?.let { "${it.value.toInt()} bpm" } ?: "—"),
+                sub = heart?.let { clock(it.time) },
+            )
+            Divide()
+            val stress = state.stress?.samples.orEmpty()
+            SettingRow(
+                tr("Stress today (average)", "আজকের stress (গড়)"),
+                value = value(BandPart.STRESS, if (stress.isEmpty()) "—" else "${Math.round(stress.map { it.value }.average())}"),
+            )
+        }
+    }
+
+    state.stress?.samples?.takeIf { it.size > 1 }?.let { samples ->
+        TintCard {
+            CardHead(tr("Stress today", "আজকের stress"), Glyph.PULSE, Palette.Energy, Motion.BREATHE)
+            val from = samples.first().time.atZone(ZoneId.systemDefault()).toLocalDate()
+                .atStartOfDay(ZoneId.systemDefault()).toInstant()
+            TimeChart(samples.map { it.time to it.value }, from, samples.last().time, listOf(30, 60, 80), Palette.Energy, "Stress")
+            Muted(tr("The band's own number, not a medical measure.", "ব্যান্ডের নিজস্ব সংখ্যা, চিকিৎসার মাপ নয়।"))
+        }
+    }
+
+    if (state.address.isNotEmpty()) {
+        Section(tr("Options", "অপশন")) {
+            SwitchRow(
+                tr("Read when Rytmo opens", "Rytmo খুললে নিজে পড়বে"),
+                state.auto,
+                band::setAuto,
+                sub = tr("At most once in 10 minutes", "১০ মিনিটে সর্বোচ্চ একবার"),
+            )
+            Divide()
+            SettingRow(
+                tr("Copy the test report", "পরীক্ষার রিপোর্ট কপি করুন"),
+                sub = tr("Counts only, no health values", "শুধু গোনা সংখ্যা, স্বাস্থ্যের কোনো মান নেই"),
+                onClick = { copyReport(context, band.report()) },
+            )
+        }
+    }
+}
+
+private fun copyReport(context: Context, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("Rytmo", text))
+    Toast.makeText(context, com.abusaeed.rytmo.R.string.copied, Toast.LENGTH_LONG).show()
+}

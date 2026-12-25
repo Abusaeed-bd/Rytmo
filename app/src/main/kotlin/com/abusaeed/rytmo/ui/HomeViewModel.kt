@@ -115,6 +115,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val mutableCheck = MutableStateFlow(CheckState())
     private var checkJob: Job? = null
 
+    val band = BandController(application, viewModelScope) { readings ->
+        repository.saveBand(readings)
+        // A sync that is already running may have missed them, so it is done once more.
+        job?.join()
+        refresh()
+    }
+
+    override fun onCleared() = band.close()
+
     private val mutableProfile = MutableStateFlow(readProfile())
 
     private val mutableNotes = MutableStateFlow(Notes())
@@ -323,6 +332,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** Removes Rytmo's own copy. Health Connect and Kstyle keep theirs. */
     fun deleteEverything() {
         viewModelScope.launch {
+            band.close()
             job?.cancelAndJoin()
             withContext(Dispatchers.IO) { database.clearAllTables() }
             if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())

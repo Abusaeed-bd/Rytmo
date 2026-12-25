@@ -36,6 +36,7 @@ fun SettingsScreen(
     viewModel: HomeViewModel,
     onProfile: () -> Unit,
     onDataCheck: () -> Unit,
+    onBand: () -> Unit,
     onHealthConnect: () -> Unit,
     onToggleLanguage: () -> Unit,
     onAppearanceChanged: () -> Unit,
@@ -122,6 +123,12 @@ fun SettingsScreen(
     }
 
     Section(tr("Health data", "স্বাস্থ্য ডেটা")) {
+        SettingRow(
+            tr("BioKoop band (direct)", "BioKoop ব্যান্ড (সরাসরি)"),
+            sub = tr("Experimental: read from the band itself", "পরীক্ষামূলক: ব্যান্ড থেকেই পড়া"),
+            onClick = onBand,
+        )
+        Divide()
         SettingRow(tr("Health Connect access", "Health Connect অনুমতি"), onClick = onHealthConnect)
         Divide()
         SettingRow(tr("Data check", "ডেটা যাচাই"), sub = tr("See what arrives from each app", "কোন অ্যাপ থেকে কী আসছে"), onClick = onDataCheck)

@@ -43,7 +43,7 @@
     <string name="sleep_source">Sleep from %1$s</string>
     <string name="duration">%1$sh %2$sm</string>
     <string name="privacy_title">How Rytmo uses your health data</string>
-    <string name="privacy_body">Rytmo only reads from Health Connect. It saves your readings, daily summaries and what you write in on this phone. The app has no internet permission. Signing in with Google is optional and only shows your name and email here; it is handled by Google Play services. If you switch backup on, Android copies the saved data to your own Google account, and you can also save a backup file yourself. It does not diagnose any condition.</string>
+    <string name="privacy_body">Rytmo only reads from Health Connect and, if you allow it, from your band over Bluetooth. It saves your readings, daily summaries and what you write in on this phone. The app has no internet permission. Signing in with Google is optional and only shows your name and email here; it is handled by Google Play services. If you switch backup on, Android copies the saved data to your own Google account, and you can also save a backup file yourself. It does not diagnose any condition.</string>
     <string name="data_check">Data check</string>
     <string name="back">Back</string>
     <string name="copy_report">Copy report</string>

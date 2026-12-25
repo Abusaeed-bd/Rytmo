@@ -54,3 +54,14 @@ inside the app. It is part of the Google account backup when that is on, but not
 Ocean navy at night, white by day. Each colour means one thing (see `ui/Theme.kt`): green, amber and
 red are only for status; violet is sleep, pink heart rate, magenta HRV, turquoise oxygen and water,
 orange movement. Sleep, Body, Activity and Insights are laid out as cards with animated charts.
+
+## Reading the band directly (0.9, experimental)
+
+Settings → BioKoop band. Rytmo opens a second, listening line to the band while Kstyle OS stays
+connected, and sends only four read requests (battery, sleep, minute values, stress), the same ones
+Kstyle sends when it syncs. It never pairs, sets the clock or changes a setting. The decoding
+(`domain/.../Biokoop.kt`) was matched against what Kstyle showed for the same moments; tests use
+made-up packets only. What it reads is merged with Kstyle's Health Connect data: same minute, one
+reading; overlapping sleep, the longer record.
+
+Never commit Bluetooth logs: they hold the pairing code and personal readings.

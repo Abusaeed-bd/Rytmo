@@ -27,6 +27,21 @@ data class DayData(
     val sleepAllowed: Boolean,
 )
 
+/** The day as Health Connect gave it, with what Rytmo read from the band itself added. */
+fun DayData.withBand(band: DayRaw, zone: ZoneId): DayData {
+    fun today(samples: List<Sample>) = samples.filter { it.time.atZone(zone).toLocalDate() == date }
+    val added = mapOf(
+        DataType.HEART_RATE to today(band.heartRate),
+        DataType.HRV to today(band.hrv),
+        DataType.SPO2 to today(band.spo2),
+    )
+    return copy(
+        readings = readings + added.filterValues { it.isNotEmpty() }
+            .mapValues { (type, list) -> readings[type].orEmpty() + list },
+        sleep = sleep + band.sleep.filter { it.end.atZone(zone).toLocalDate() == date },
+    )
+}
+
 data class SourceStats(
     val source: String,
     val readings: List<Sample>,
