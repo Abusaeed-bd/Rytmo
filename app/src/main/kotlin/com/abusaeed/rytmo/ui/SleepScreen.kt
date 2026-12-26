@@ -74,13 +74,6 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
                 val times = if (bed != null && wake != null) "${clock(bed)} – ${clock(wake)} · " else ""
                 Text(times + tr("Score ${score.score} (draft)", "স্কোর ${score.score} (খসড়া)"), color = Palette.Brand, fontSize = 13.sp)
                 if (stages.isNotEmpty()) Hypnogram(stages, tr("Sleep stages", "ঘুমের ধাপ"))
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    Column4(Glyph.PULSE, tr("Deep", "গভীর"), day.deepMin, Modifier.weight(1f))
-                    Column4(Glyph.SPARK, "REM", day.remMin, Modifier.weight(1f))
-                    Column4(Glyph.MOON, tr("Light", "হালকা"), day.lightMin, Modifier.weight(1f))
-                    Column4(Glyph.SUN, tr("Awake", "জেগে"), day.awakeMin, Modifier.weight(1f))
-                }
-                BedtimeBar(profile.wakeAt - tonightPlan(state, profile).total)
             }
         }
 
@@ -196,18 +189,9 @@ private fun MoonCircle(asleep: Int, need: Int) {
     }
 }
 
+/** Switches the bed time reminder on. */
 @Composable
-private fun Column4(glyph: String, name: String, minutes: Int?, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        GlyphIcon(glyph, Palette.Brand, 20.dp)
-        Text(name, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text(minutes?.let { hm(it) } ?: "—", color = Palette.Muted, fontSize = 11.5.sp, maxLines = 1)
-    }
-}
-
-/** When to be in bed tonight, and a button that switches the reminder on. */
-@Composable
-private fun BedtimeBar(bedMinute: Int) {
+private fun BedReminder() {
     val context = LocalContext.current
     val settings = remember { Settings(context) }
     var on by remember { mutableStateOf(settings.bedNotice) }
@@ -219,11 +203,7 @@ private fun BedtimeBar(bedMinute: Int) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) switchOn()
     }
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(tr("Tonight, in bed by", "আজ রাতে বিছানায়"), color = Palette.Muted, fontSize = 11.5.sp)
-            Text(clock(bedMinute), fontFamily = NumberFont, fontSize = 24.sp)
-        }
+    Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
         if (on) {
             Pill(tr("Reminder on ✓", "মনে করানো চালু ✓"), Palette.Brand)
         } else {
@@ -267,6 +247,7 @@ private fun Tonight(profile: Profile, plan: SleepPlan, saveProfile: (Profile) ->
         }
         SleepParts(plan)
         Muted(tr("For ${hm(plan.total)} of sleep. Tap the wake time to change it.", "${hm(plan.total)} ঘুমের জন্য। ওঠার সময় বদলাতে তাতে চাপুন।"))
+        BedReminder()
     }
 }
 
