@@ -127,8 +127,12 @@ private fun Screens(
             Column(
                 Modifier
                     .fillMaxSize()
-                    // The page scrolls behind the floating bar; the space at the end keeps it readable.
-                    .padding(top = padding.calculateTopPadding())
+                    // On the tabs the page stops above the floating bar. A long screenshot then takes
+                    // only the page, not the bar again on every screenful.
+                    .padding(
+                        top = padding.calculateTopPadding(),
+                        bottom = if (page == Page.TABS) padding.calculateBottomPadding() else 0.dp,
+                    )
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -208,7 +212,7 @@ private fun Screens(
                         }
                     }
                 }
-                Spacer(Modifier.height(padding.calculateBottomPadding()))
+                if (page != Page.TABS) Spacer(Modifier.height(padding.calculateBottomPadding()))
             }
         }
     }
