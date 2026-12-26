@@ -1,5 +1,6 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.data.FoodPhoto
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import com.abusaeed.rytmo.data.TripEntity
@@ -383,6 +384,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.IO) {
                 database.clearAllTables()
                 TripStore.deleteAll(getApplication())
+                FoodPhoto.saveKey(getApplication(), "")
             }
             if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())
             weather.turnOff()

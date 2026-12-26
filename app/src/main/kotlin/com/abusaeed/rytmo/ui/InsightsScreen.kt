@@ -119,7 +119,7 @@ fun InsightsScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: 
             Rise(1) { ExperimentCard(state.days, notes, viewModel) }
             Rise(2) { Effects(Habits.effects(notes.journal, state.days), notes) }
             Rise(3) { Water(notes, viewModel) }
-            Rise(4) { QuickLog(notes, viewModel) }
+            Rise(4) { QuickLog(notes, viewModel, profile.age) }
             if (profile.trackCycle) Rise(5) { CyclePanel(notes, viewModel) }
         }
     }
@@ -384,7 +384,7 @@ private fun amount(log: LogEntity, prefs: Prefs): String = when (log.type) {
 private fun dateOf(log: LogEntity): LocalDate = Instant.ofEpochMilli(log.time).atZone(ZoneId.systemDefault()).toLocalDate()
 
 @Composable
-private fun QuickLog(notes: Notes, viewModel: HomeViewModel) {
+private fun QuickLog(notes: Notes, viewModel: HomeViewModel, age: Int) {
     var kind by rememberSaveable { mutableStateOf(Kind.FOOD) }
     var text by rememberSaveable { mutableStateOf("") }
     var number by rememberSaveable { mutableStateOf("") }
@@ -404,6 +404,7 @@ private fun QuickLog(notes: Notes, viewModel: HomeViewModel) {
         }
         if (kind == Kind.FOOD) {
             OutlinedTextField(text, { text = it.take(80) }, Modifier.fillMaxWidth(), label = { Text(tr("What did you eat?", "কী খেলেন?")) }, singleLine = true)
+            FoodFromPhoto(age) { kcal, name -> viewModel.addLog("food", kcal, name) }
         }
         OutlinedTextField(
             number,

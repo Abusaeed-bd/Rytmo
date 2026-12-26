@@ -86,6 +86,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("stressCalendar", false)
         set(value) = prefs.edit().putBoolean("stressCalendar", value).apply()
 
+    /** Whether the person has been told what sending a food photo means, and agreed. */
+    var foodPhotoAgreed: Boolean
+        get() = prefs.getBoolean("foodPhotoAgreed", false)
+        set(value) = prefs.edit().putBoolean("foodPhotoAgreed", value).apply()
+
     var accent: Accent
         get() = choice("accent", Accent.GREEN)
         set(value) = prefs.edit().putString("accent", value.name).apply()

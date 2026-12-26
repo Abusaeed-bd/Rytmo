@@ -21,7 +21,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
-    <!-- Only for the weather, which is off until the person switches it on. Health data is never sent. -->
+    <!-- The weather, and a food photo the person chooses to send. Both are off until switched on; health data is never sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
@@ -91,6 +91,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/summary_widget_info" />
         </receiver>
+
+        <!-- Lets the camera write the one photo of food it is asked for. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_photos" />
+        </provider>
 
         <service
             android:name=".background.TripService"
