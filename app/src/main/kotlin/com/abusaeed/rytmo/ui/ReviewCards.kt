@@ -324,6 +324,7 @@ fun StressMapCard(state: HomeState, viewModel: HomeViewModel) {
             )
         }
         Muted(tr("The band's own number. A blank hour had too few readings.", "সংখ্যাটা ব্যান্ডের নিজের। ফাঁকা ঘণ্টায় যথেষ্ট রিডিং ছিল না।"))
+        StressCalendar(map, picked)
     }
 }
 

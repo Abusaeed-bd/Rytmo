@@ -35,6 +35,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- Only if the person asks to see their events beside the stress map. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
     </queries>

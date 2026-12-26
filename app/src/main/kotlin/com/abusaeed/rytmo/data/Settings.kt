@@ -81,6 +81,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("tripByHand", false)
         set(value) = prefs.edit().putBoolean("tripByHand", value).apply()
 
+    /** Whether calendar events are shown beside the stress map. */
+    var stressCalendar: Boolean
+        get() = prefs.getBoolean("stressCalendar", false)
+        set(value) = prefs.edit().putBoolean("stressCalendar", value).apply()
+
     var accent: Accent
         get() = choice("accent", Accent.GREEN)
         set(value) = prefs.edit().putString("accent", value.name).apply()

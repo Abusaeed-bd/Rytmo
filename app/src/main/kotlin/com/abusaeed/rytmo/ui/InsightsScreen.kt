@@ -90,6 +90,7 @@ fun habitName(tag: String): String = when (tag) {
 @Composable
 fun InsightsScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel) {
     var part by rememberSaveable { mutableStateOf(0) }
+    Rise(0) { AskCard(state, profile, notes, viewModel) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(tr("Trends", "ধারা"), tr("Your body", "আপনার শরীর"), tr("Habits", "অভ্যাস")).forEachIndexed { i, name ->
             FilterChip(
