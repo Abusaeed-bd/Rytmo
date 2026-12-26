@@ -151,7 +151,7 @@ fun TodayScreen(
     CardRow {
         Rise(3, Modifier.weight(1f)) {
             SmallCard(
-                tr("Sleep", "ঘুম"), sleepScore?.let { up(it.score).toString() } ?: "—",
+                tr("Sleep score", "ঘুমের স্কোর"), sleepScore?.let { up(it.score).toString() } ?: "—",
                 asleep?.let { hm(it) } ?: none, Modifier.fillMaxWidth(), { open(Tab.SLEEP) },
             ) { NightBars((5L downTo 0L).map { state.days.on(date.minusDays(it))?.asleepMin }, p) }
         }

@@ -76,7 +76,9 @@ fun ReportCard(days: List<DaySummary>, profile: Profile) {
         val first = last.minusDays(6)
         val week = days.filter { !it.date.isBefore(first) && !it.date.isAfter(last) }
         listOf("${SHORT.format(first)} – ${SHORT.format(last)}") + columns.map { measure ->
-            val values = week.mapNotNull {
+            // Today's steps are not complete yet.
+            val whole = if (measure == Measure.STEPS) week.filter { it.date != today } else week
+            val values = whole.mapNotNull {
                 when (measure) {
                     Measure.RECOVERY -> (RecoveryScore.compute(it.date, days, need) as? Recovery.Ready)?.score?.toDouble()
                     Measure.ASLEEP -> it.asleepMin?.toDouble()

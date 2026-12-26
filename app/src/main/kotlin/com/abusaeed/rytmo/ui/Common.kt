@@ -84,7 +84,9 @@ fun Line(label: String, value: String, sub: String? = null, color: Color = Palet
 }
 
 @Composable
-fun hm(minutes: Int): String = tr("${minutes / 60}h ${minutes % 60}m", "${minutes / 60}ঘ ${minutes % 60}মি")
+fun hm(minutes: Int): String =
+    if (minutes in 0..59) tr("${minutes}m", "${minutes}মি")
+    else tr("${minutes / 60}h ${minutes % 60}m", "${minutes / 60}ঘ ${minutes % 60}মি")
 
 private val CLOCK = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 
