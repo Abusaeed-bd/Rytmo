@@ -1,5 +1,7 @@
 package com.abusaeed.rytmo.data
 
+import kotlin.math.roundToInt
+import com.abusaeed.rytmo.domain.Sources
 import com.abusaeed.rytmo.domain.Biokoop
 import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.DayRaw
@@ -29,6 +31,15 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
         dao.raw(date.toString())?.let { RawCodec.decode(it.data) } ?: DayRaw()
 
     /** The band's stress readings saved from [first] on. */
+    suspend fun heartBetween(from: Instant, to: Instant): Int? = withContext(Dispatchers.Default) {
+        val zone = ZoneId.systemDefault()
+        val days = setOf(from.atZone(zone).toLocalDate(), to.atZone(zone).toLocalDate())
+        val readings = days.flatMap { day -> dao.raw(day.toString())?.let { RawCodec.decode(it.data).heartRate }.orEmpty() }
+        Sources.preferred(readings).filter { it.time >= from && it.time <= to }
+            .takeIf { it.isNotEmpty() }
+            ?.let { list -> list.map { it.value }.average().roundToInt() }
+    }
+
     suspend fun savedStress(first: LocalDate): List<Sample> = withContext(Dispatchers.Default) {
         dao.raw().filter { it.date >= first.toString() }.flatMap { RawCodec.decode(it.data).stress }
     }

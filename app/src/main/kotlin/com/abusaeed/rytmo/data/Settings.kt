@@ -63,6 +63,24 @@ class Settings(context: Context) {
         get() = choice("energyUnit", EnergyUnit.KCAL)
         set(value) = prefs.edit().putString("energyUnit", value.name).apply()
 
+    /** Whether walks and rides are recorded on their own. Off until the person switches it on. */
+    var autoTrips: Boolean
+        get() = prefs.getBoolean("autoTrips", false)
+        set(value) = prefs.edit().putBoolean("autoTrips", value).apply()
+
+    // The trip under way, so that it survives the app being stopped. An empty kind means none.
+    var tripKind: String
+        get() = prefs.getString("tripKind", "").orEmpty()
+        set(value) = prefs.edit().putString("tripKind", value).apply()
+
+    var tripStart: Long
+        get() = prefs.getLong("tripStart", 0)
+        set(value) = prefs.edit().putLong("tripStart", value).apply()
+
+    var tripByHand: Boolean
+        get() = prefs.getBoolean("tripByHand", false)
+        set(value) = prefs.edit().putBoolean("tripByHand", value).apply()
+
     var accent: Accent
         get() = choice("accent", Accent.GREEN)
         set(value) = prefs.edit().putString("accent", value.name).apply()

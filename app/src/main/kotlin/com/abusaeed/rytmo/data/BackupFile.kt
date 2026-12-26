@@ -44,6 +44,11 @@ object BackupFile {
         root.put("feedback", array(notes.feedback()) {
             JSONObject().put("date", it.date).put("advice", it.advice).put("helpful", it.helpful)
         })
+        // The figures of each trip. Their paths stay on the phone.
+        root.put("trips", array(database.trips().all()) {
+            JSONObject().put("startTime", it.startTime).put("endTime", it.endTime).put("kind", it.kind)
+                .put("metres", it.metres).put("movingSec", it.movingSec).put("topSpeed", it.topSpeed)
+        })
         root.put(
             "settings",
             JSONObject().put("age", settings.typedAge).put("sleepNeed", settings.sleepNeedMin)
@@ -98,6 +103,16 @@ object BackupFile {
         }
         objects(root, "feedback").forEach {
             notes.rate(FeedbackEntity(it.getString("date"), it.getString("advice"), it.getBoolean("helpful")))
+        }
+        val trips = database.trips()
+        val had = trips.all().map { it.startTime }.toSet()
+        objects(root, "trips").filter { it.getLong("startTime") !in had }.forEach {
+            trips.add(
+                TripEntity(
+                    startTime = it.getLong("startTime"), endTime = it.getLong("endTime"), kind = it.getString("kind"),
+                    metres = it.getDouble("metres"), movingSec = it.getLong("movingSec"), topSpeed = it.getDouble("topSpeed"),
+                ),
+            )
         }
         root.optJSONObject("settings")?.let { restoreSettings(it, settings) }
         return rows.size

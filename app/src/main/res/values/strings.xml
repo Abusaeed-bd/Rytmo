@@ -82,4 +82,16 @@
     <string name="morning_no_data">No data for last night yet. Open the app to read it.</string>
     <string name="bed_title">Time to wind down</string>
     <string name="bed_text">Be asleep by %1$s to get the sleep you need.</string>
+    <string name="trip_channel">Trip recording</string>
+    <string name="trip_recording">Recording: %1$s</string>
+    <string name="trip_stop">Stop</string>
+    <string name="trip_walk">Walk</string>
+    <string name="trip_run">Run</string>
+    <string name="trip_cycle">Cycling</string>
+    <string name="trip_vehicle">Vehicle</string>
+    <string name="trip_motorbike">Motorbike</string>
+    <string name="trip_cng">CNG / auto</string>
+    <string name="trip_car">Car</string>
+    <string name="trip_bus">Bus</string>
+    <string name="trip_rickshaw">Rickshaw</string>
 </resources>

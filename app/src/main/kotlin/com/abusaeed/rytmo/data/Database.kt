@@ -15,6 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.abusaeed.rytmo.domain.DaySummary
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "daily")
 data class DayEntity(
@@ -71,6 +72,36 @@ data class LogEntity(
 @Entity(tableName = "feedback", primaryKeys = ["date", "advice"])
 data class FeedbackEntity(val date: String, val advice: String, val helpful: Boolean)
 
+/** A walk or a ride, in figures. The path itself is kept in a file that never leaves the phone. */
+@Entity(tableName = "trips")
+data class TripEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val startTime: Long,
+    val endTime: Long,
+    val kind: String,
+    val metres: Double,
+    val movingSec: Long,
+    val topSpeed: Double,
+)
+
+@Dao
+interface TripDao {
+    @Query("SELECT * FROM trips ORDER BY startTime DESC")
+    fun watch(): Flow<List<TripEntity>>
+
+    @Query("SELECT * FROM trips ORDER BY startTime DESC")
+    suspend fun all(): List<TripEntity>
+
+    @Insert
+    suspend fun add(row: TripEntity)
+
+    @Query("UPDATE trips SET kind = :kind WHERE id = :id")
+    suspend fun rename(id: Long, kind: String)
+
+    @Query("DELETE FROM trips WHERE id = :id")
+    suspend fun remove(id: Long)
+}
+
 @Dao
 interface DayDao {
     @Query("SELECT * FROM daily ORDER BY date")
@@ -117,14 +148,16 @@ interface NoteDao {
 }
 
 @Database(
-    entities = [DayEntity::class, RawEntity::class, JournalEntity::class, LogEntity::class, FeedbackEntity::class],
-    version = 3,
+    entities = [DayEntity::class, RawEntity::class, JournalEntity::class, LogEntity::class, FeedbackEntity::class, TripEntity::class],
+    version = 4,
     exportSchema = false,
 )
 abstract class RytmoDatabase : RoomDatabase() {
     abstract fun days(): DayDao
 
     abstract fun notes(): NoteDao
+
+    abstract fun trips(): TripDao
 
     companion object {
         @Volatile private var instance: RytmoDatabase? = null
@@ -150,9 +183,19 @@ abstract class RytmoDatabase : RoomDatabase() {
             }
         }
 
+        private val FROM_3_TO_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `trips` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`startTime` INTEGER NOT NULL, `endTime` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`metres` REAL NOT NULL, `movingSec` INTEGER NOT NULL, `topSpeed` REAL NOT NULL)",
+                )
+            }
+        }
+
         fun get(context: Context): RytmoDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, RytmoDatabase::class.java, "rytmo.db")
-                .addMigrations(FROM_2_TO_3)
+                .addMigrations(FROM_2_TO_3, FROM_3_TO_4)
                 // Only the very first test build used version 1.
                 .fallbackToDestructiveMigrationFrom(true, 1)
                 .build()

@@ -31,7 +31,14 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 @Composable
-fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, openProfile: () -> Unit) {
+fun ActivityScreen(
+    state: HomeState,
+    profile: Profile,
+    viewModel: HomeViewModel,
+    openProfile: () -> Unit,
+    openTrips: (Long) -> Unit,
+) {
+    val band = viewModel.band
     val zone = ZoneId.systemDefault()
     fun readings(type: DataType) = state.today?.readings?.get(type).orEmpty()
     val heart = Sources.preferred(readings(DataType.HEART_RATE))
@@ -95,6 +102,8 @@ fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, ope
         }
     }
 
+    Rise(2) { TripsCard(viewModel, openTrips) }
+
     Sources.preferred(readings(DataType.EXERCISE)).sortedByDescending { it.time }.forEach { session ->
         Rise(2) { Exercise(session, heart) }
     }
@@ -146,7 +155,7 @@ fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, ope
                         tr("highest ${it.maxHr}", "সর্বোচ্চ ${it.maxHr}"),
                     )
                 }
-                Muted(tr("Probably exercise or heavy work. Telling walking, running and cycling apart comes later.", "সম্ভবত ব্যায়াম বা ভারী কাজ। হাঁটা, দৌড় আর সাইকেল আলাদা করা পরে যোগ হবে।"))
+                Muted(tr("Probably exercise or heavy work. Walks and rides are listed above.", "সম্ভবত ব্যায়াম বা ভারী কাজ। হাঁটা ও যাতায়াত উপরের তালিকায় আছে।"))
             }
         }
     }

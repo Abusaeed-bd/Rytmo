@@ -80,4 +80,16 @@
     <string name="morning_no_data">গত রাতের ডেটা এখনো নেই। পড়তে অ্যাপ খুলুন।</string>
     <string name="bed_title">ঘুমের প্রস্তুতি নিন</string>
     <string name="bed_text">দরকার মতো ঘুমাতে %1$s-এর মধ্যে ঘুমিয়ে পড়ুন।</string>
+    <string name="trip_channel">চলাফেরা রেকর্ড</string>
+    <string name="trip_recording">রেকর্ড হচ্ছে: %1$s</string>
+    <string name="trip_stop">থামান</string>
+    <string name="trip_walk">হাঁটা</string>
+    <string name="trip_run">দৌড়</string>
+    <string name="trip_cycle">সাইকেল</string>
+    <string name="trip_vehicle">যানবাহন</string>
+    <string name="trip_motorbike">মোটরবাইক</string>
+    <string name="trip_cng">সিএনজি / অটো</string>
+    <string name="trip_car">গাড়ি</string>
+    <string name="trip_bus">বাস</string>
+    <string name="trip_rickshaw">রিকশা</string>
 </resources>

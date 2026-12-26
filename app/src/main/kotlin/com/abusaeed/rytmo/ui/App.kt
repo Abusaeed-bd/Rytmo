@@ -28,6 +28,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,7 +55,7 @@ enum class Tab(val icon: Int, val en: String, val bn: String) {
     INSIGHTS(R.drawable.ic_tab_insights, "Insights", "বিশ্লেষণ"),
 }
 
-private enum class Page { TABS, SETTINGS, PROFILE, CHECK, BAND }
+private enum class Page { TABS, SETTINGS, PROFILE, CHECK, BAND, TRIPS }
 
 @Composable
 fun RytmoApp(
@@ -88,6 +89,7 @@ private fun Screens(
     val privacy by viewModel.privacy.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var page by rememberSaveable { mutableStateOf(Page.TABS) }
+    var trip by rememberSaveable { mutableLongStateOf(NONE) }
     val context = LocalContext.current
     val permissions = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
@@ -140,6 +142,8 @@ private fun Screens(
 
                 if (page == Page.PROFILE) {
                     ProfileScreen(profile, notes, viewModel) { page = Page.SETTINGS }
+                } else if (page == Page.TRIPS) {
+                    TripsScreen(viewModel, trip) { page = Page.TABS }
                 } else if (page == Page.BAND) {
                     BandScreen(viewModel.band) { page = Page.SETTINGS }
                 } else if (page == Page.SETTINGS) {
@@ -190,7 +194,10 @@ private fun Screens(
                                 Tab.TODAY -> TodayScreen(state, profile, notes, privacy, viewModel, { tab = it }, { page = Page.BAND })
                                 Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
                                 Tab.BODY -> BodyScreen(state, profile)
-                                Tab.ACTIVITY -> ActivityScreen(state, profile, viewModel.band) { page = Page.PROFILE }
+                                Tab.ACTIVITY -> ActivityScreen(state, profile, viewModel, { page = Page.PROFILE }) {
+                                    trip = it
+                                    page = Page.TRIPS
+                                }
                                 Tab.INSIGHTS -> InsightsScreen(state, profile, notes, viewModel)
                             }
                         }

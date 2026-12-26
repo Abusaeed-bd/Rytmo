@@ -1,5 +1,8 @@
 package com.abusaeed.rytmo.ui
 
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import com.abusaeed.rytmo.data.TripEntity
 import android.app.Application
 import android.app.backup.BackupManager
 import androidx.compose.ui.graphics.asImageBitmap
@@ -9,6 +12,8 @@ import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.abusaeed.rytmo.background.TripRecorder
+import com.abusaeed.rytmo.data.TripStore
 import com.abusaeed.rytmo.background.Background
 import com.abusaeed.rytmo.background.SummaryWidget
 import com.abusaeed.rytmo.data.Accent
@@ -128,6 +133,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     val weather = WeatherController(application, viewModelScope)
+
+    val trips = database.trips().watch().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun renameTrip(id: Long, kind: String) {
+        viewModelScope.launch { database.trips().rename(id, kind) }
+    }
+
+    fun deleteTrip(trip: TripEntity) {
+        viewModelScope.launch {
+            database.trips().remove(trip.id)
+            withContext(Dispatchers.IO) { TripStore.remove(getApplication(), trip.startTime) }
+        }
+    }
+
+    suspend fun tripPath(startTime: Long) = withContext(Dispatchers.IO) { TripStore.route(getApplication(), startTime) }
+
+    /** The average of the heart rate readings saved from that stretch of time, if any. */
+    suspend fun heartDuring(from: Long, to: Long): Int? = repository.heartBetween(Instant.ofEpochMilli(from), Instant.ofEpochMilli(to))
 
     override fun onCleared() = band.close()
 
@@ -355,7 +378,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             band.close()
             job?.cancelAndJoin()
-            withContext(Dispatchers.IO) { database.clearAllTables() }
+            TripRecorder.unregister(getApplication())
+            TripRecorder.discard(getApplication())
+            withContext(Dispatchers.IO) {
+                database.clearAllTables()
+                TripStore.deleteAll(getApplication())
+            }
             if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())
             weather.turnOff()
             settings.clear()

@@ -13,8 +13,8 @@ android {
         applicationId = "com.abusaeed.rytmo"
         minSdk = 28
         targetSdk = 36
-        versionCode = 27
-        versionName = "0.19.0"
+        versionCode = 28
+        versionName = "0.20.0"
     }
 
     // The build server keeps one key outside the repository, so a new build installs
@@ -60,6 +60,9 @@ dependencies {
 
     // Reading and reminding while the app is closed.
     implementation("androidx.work:work-runtime-ktx:2.10.2")
+
+    // Knowing when a walk or ride starts, and following it.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
     // Sign in with Google.
     implementation("androidx.credentials:credentials:1.5.0")
