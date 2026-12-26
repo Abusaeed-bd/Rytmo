@@ -118,7 +118,21 @@ fun TodayScreen(
             onWhy = { why = !why },
         )
     }
-    if (why) RecoveryExplained(recovery)
+    if (why) RecoveryExplained(recovery, state, profile)
+
+    if (privacy.backupTooBig) {
+        Panel {
+            Heading(tr("Backup is not being taken", "Backup হচ্ছে না"))
+            Muted(
+                tr(
+                    "There is now more data than Android’s automatic backup takes. Save a backup file in Settings.",
+                    "ডেটা Android-এর স্বয়ংক্রিয় backup-এর সীমা পেরিয়ে গেছে। Settings থেকে backup ফাইল সেভ করুন।",
+                ),
+            )
+        }
+    }
+
+    Rise(2) { FeelCard(state, profile, notes, viewModel) }
 
     Rise(2) {
         Shortcuts(
@@ -299,7 +313,7 @@ fun vitalWord(vital: Vital): Pair<String, Color> = when (vital.status) {
 }
 
 @Composable
-private fun RecoveryExplained(recovery: Recovery) {
+private fun RecoveryExplained(recovery: Recovery, state: HomeState, profile: Profile) {
     var open by rememberSaveable { mutableStateOf(false) }
     Panel {
         Heading(tr("About Recovery", "রিকভারি সম্পর্কে"))
@@ -328,6 +342,7 @@ private fun RecoveryExplained(recovery: Recovery) {
                     recovery.sleepHrPart,
                 )
                 Part(tr("Sleep ${hm(recovery.asleepMin)}", "ঘুম ${hm(recovery.asleepMin)}"), tr("need ${hm(recovery.needMin)} · 30%", "দরকার ${hm(recovery.needMin)} · ৩০%"), recovery.sleepPart)
+                RecoveryReasons(state, profile, recovery)
                 TextButton(onClick = { open = !open }) { Text(tr("Formula", "সূত্র")) }
                 if (open) {
                     Muted(

@@ -14,4 +14,12 @@ object Reminders {
     }
 
     fun morningDue(now: Int): Boolean = now in 6 * 60 until 12 * 60
+
+    /**
+     * A morning reminder to weigh, when a week has passed since both the last weighing and the last
+     * reminder. Days are counted from a fixed point; null means never.
+     */
+    fun weighDue(now: Int, today: Long, lastWeighed: Long?, lastReminded: Long?): Boolean =
+        morningDue(now) && (lastWeighed == null || today - lastWeighed >= 7) &&
+            (lastReminded == null || today - lastReminded >= 7)
 }

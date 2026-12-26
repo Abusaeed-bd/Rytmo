@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +40,8 @@ import java.time.ZoneId
 
 /** Reading the BioKoop directly. Kept apart from the everyday screens while it is being tried out. */
 @Composable
-fun BandScreen(band: BandController, onBack: () -> Unit) {
+fun BandScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
+    val band = viewModel.band
     val state by band.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { band.look() }
@@ -222,6 +224,34 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
                 tr("Copy the test report", "পরীক্ষার রিপোর্ট কপি করুন"),
                 sub = tr("Counts and times only, no health values", "শুধু গোনা সংখ্যা ও সময়, স্বাস্থ্যের কোনো মান নেই"),
                 onClick = { copyReport(context, band.report()) },
+            )
+        }
+    }
+
+    CheckFile(viewModel)
+}
+
+/** Saves the readings of each source side by side, with nothing about who they belong to. */
+@Composable
+private fun CheckFile(viewModel: HomeViewModel) {
+    val result by viewModel.checkFileResult.collectAsStateWithLifecycle()
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) {
+        if (it != null) viewModel.exportCheck(it)
+    }
+    Section(tr("Check", "যাচাই")) {
+        SettingRow(
+            tr("Save the check report", "যাচাই রিপোর্ট সেভ করুন"),
+            sub = tr(
+                "Kstyle’s and the band’s readings side by side, last 28 days. No name, birth date, journal or logs.",
+                "গত ২৮ দিনের Kstyle আর ব্যান্ডের রিডিং পাশাপাশি। নাম, জন্মতারিখ, জার্নাল বা লগ থাকে না।",
+            ),
+            onClick = { save.launch("abeat-check-${LocalDate.now()}.txt") },
+        )
+        result?.let {
+            Muted(
+                if (it == FileResult.SAVED) tr("Saved. It holds health readings, so share it with care.", "সেভ হয়েছে। এতে স্বাস্থ্যের রিডিং আছে, সাবধানে শেয়ার করুন।")
+                else tr("That did not work. Try again.", "হয়নি। আবার চেষ্টা করুন।"),
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             )
         }
     }

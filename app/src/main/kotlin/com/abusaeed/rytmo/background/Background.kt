@@ -23,7 +23,7 @@ object Background {
     fun schedule(context: Context) {
         val settings = Settings(context)
         val work = WorkManager.getInstance(context)
-        if (settings.bandBackground || settings.morningNotice || settings.bedNotice) {
+        if (settings.bandBackground || settings.morningNotice || settings.bedNotice || settings.weighNotice) {
             work.enqueueUniquePeriodicWork(
                 NAME, ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<TickWorker>(30, TimeUnit.MINUTES).build(),

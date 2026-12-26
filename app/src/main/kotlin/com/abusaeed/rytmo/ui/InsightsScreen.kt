@@ -391,7 +391,7 @@ private fun QuickLog(notes: Notes, viewModel: HomeViewModel, age: Int) {
     var number by rememberSaveable { mutableStateOf("") }
     val today = LocalDate.now()
     val prefs = LocalPrefs.current
-    val logs = notes.logs.filter { it.type != "period" }
+    val logs = notes.logs.filter { it.type in listOf("food", "water", "weight", "glucose") }
     val food = logs.filter { it.type == "food" && dateOf(it) == today }.sumOf { it.value }
 
     TintCard {

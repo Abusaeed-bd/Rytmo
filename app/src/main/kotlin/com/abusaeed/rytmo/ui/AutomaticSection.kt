@@ -25,13 +25,17 @@ fun AutomaticSection(onChooseBand: () -> Unit) {
     var band by remember { mutableStateOf(settings.bandBackground) }
     var morning by remember { mutableStateOf(settings.morningNotice) }
     var bed by remember { mutableStateOf(settings.bedNotice) }
+    var weigh by remember { mutableStateOf(settings.weighNotice) }
     var asked by rememberSaveable { mutableStateOf("") }
     var refused by rememberSaveable { mutableStateOf(false) }
 
     val background = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {}
 
     fun setNotice(name: String, on: Boolean) {
-        if (name == "morning") {
+        if (name == "weigh") {
+            settings.weighNotice = on
+            weigh = on
+        } else if (name == "morning") {
             settings.morningNotice = on
             morning = on
             // Lets the morning summary read last night while the app is closed.
@@ -90,6 +94,14 @@ fun AutomaticSection(onChooseBand: () -> Unit) {
             { change("bed", it) },
             sub = tr("From your wake time and sleep need", "আপনার ওঠার সময় ও ঘুমের দরকার থেকে"),
             icon = Glyph.SLEEP, tint = Palette.Sleep,
+        )
+        Divide()
+        SwitchRow(
+            tr("Weekly weighing reminder", "সাপ্তাহিক ওজন মনে করানো"),
+            weigh,
+            { change("weigh", it) },
+            sub = tr("A morning, when a week has passed without one", "এক সপ্তাহ ওজন না লিখলে সকালে"),
+            icon = Glyph.BODY, tint = Palette.Brand,
         )
     }
     if (refused) Muted(tr("Notifications are off for this app in the phone's settings.", "ফোনের সেটিংসে এই অ্যাপের নোটিফিকেশন বন্ধ আছে।"))

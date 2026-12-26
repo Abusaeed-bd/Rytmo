@@ -17,7 +17,16 @@ class RytmoBackupAgent : BackupAgent() {
         val settings = Settings(this)
         if (!settings.cloudBackup) return
         super.onFullBackup(data)
+        settings.backupOverQuota = false
+        settings.lastBackupBefore = settings.lastBackup
         settings.lastBackup = System.currentTimeMillis()
+    }
+
+    /** Android measures first and refuses afterwards, so the time just noted is taken back. */
+    override fun onQuotaExceeded(backupDataBytes: Long, quotaBytes: Long) {
+        val settings = Settings(this)
+        settings.backupOverQuota = true
+        settings.lastBackup = settings.lastBackupBefore
     }
 
     // Only the full backup above is used.

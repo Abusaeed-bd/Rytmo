@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Sample
 import com.abusaeed.rytmo.domain.SleepAnalysis
+import com.abusaeed.rytmo.domain.SleepPartKind
 import com.abusaeed.rytmo.domain.SleepPlan
 import com.abusaeed.rytmo.domain.Sources
 import java.time.LocalDate
@@ -96,6 +97,17 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
                 ScorePart(tr("Hours against need", "দরকারের তুলনায় সময়"), score.duration, Palette.Sleep)
                 score.restorative?.let { ScorePart("Deep + REM", it, Palette.Rem) }
                 ScorePart(tr("Unbroken sleep", "না ভাঙা ঘুম"), score.continuity, Palette.Oxygen)
+                SleepAnalysis.biggestLoss(score)?.let { (part, points) ->
+                    val name = when (part) {
+                        SleepPartKind.DURATION -> tr("hours slept", "ঘুমের সময়")
+                        SleepPartKind.RESTORATIVE -> "deep + REM"
+                        SleepPartKind.CONTINUITY -> tr("broken sleep", "ভাঙা ঘুম")
+                    }
+                    Text(
+                        tr("Most points are lost on $name: $points.", "সবচেয়ে বেশি কাটা গেছে $name-এ: $points পয়েন্ট।"),
+                        Modifier.padding(top = 8.dp), fontSize = 13.sp,
+                    )
+                }
                 val regular = SleepAnalysis.consistency(date, state.days, zone)
                 if (regular != null) {
                     ScorePart(tr("Regular timing (last 7 days)", "নিয়মিততা (গত ৭ দিন)"), regular, Palette.Brand)

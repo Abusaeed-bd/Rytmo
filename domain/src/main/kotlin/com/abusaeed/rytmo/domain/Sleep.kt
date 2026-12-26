@@ -8,6 +8,8 @@ import kotlin.math.sqrt
 
 data class SleepScore(val score: Int, val duration: Int, val restorative: Int?, val continuity: Int)
 
+enum class SleepPartKind { DURATION, RESTORATIVE, CONTINUITY }
+
 data class Range(val low: Double, val high: Double)
 
 object SleepAnalysis {
@@ -33,6 +35,17 @@ object SleepAnalysis {
             0.6 * duration + 0.25 * restorative + 0.15 * continuity
         }
         return SleepScore(total.roundToInt(), duration, restorative, continuity)
+    }
+
+    /** The part that cost the most points, and how many; null if nothing was lost. */
+    fun biggestLoss(score: SleepScore): Pair<SleepPartKind, Int>? {
+        val staged = score.restorative != null
+        val lost = listOfNotNull(
+            SleepPartKind.DURATION to (if (staged) 0.6 else 0.8) * (100 - score.duration),
+            score.restorative?.let { SleepPartKind.RESTORATIVE to 0.25 * (100 - it) },
+            SleepPartKind.CONTINUITY to (if (staged) 0.15 else 0.2) * (100 - score.continuity),
+        ).maxBy { it.second }
+        return lost.second.roundToInt().takeIf { it > 0 }?.let { lost.first to it }
     }
 
     /** Minutes short of the need, added up over the nights recorded in the last week. */

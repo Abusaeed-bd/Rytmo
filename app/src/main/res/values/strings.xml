@@ -94,4 +94,6 @@
     <string name="trip_car">Car</string>
     <string name="trip_bus">Bus</string>
     <string name="trip_rickshaw">Rickshaw</string>
+    <string name="weigh_title">Time to weigh</string>
+    <string name="weigh_text">A week has passed. Open Abeat Insight to note your weight.</string>
 </resources>

@@ -154,7 +154,7 @@ private fun Screens(
                 } else if (page == Page.TRIPS) {
                     TripsScreen(viewModel, trip, { trip = it }) { page = Page.TABS }
                 } else if (page == Page.BAND) {
-                    BandScreen(viewModel.band) { page = Page.SETTINGS }
+                    BandScreen(viewModel) { page = Page.SETTINGS }
                 } else if (page == Page.SETTINGS) {
                     SettingsScreen(
                         profile = profile,
@@ -202,7 +202,7 @@ private fun Screens(
                             when (tab) {
                                 Tab.TODAY -> TodayScreen(state, profile, notes, privacy, viewModel, { tab = it }, { page = Page.BAND })
                                 Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
-                                Tab.BODY -> BodyScreen(state, profile)
+                                Tab.BODY -> BodyScreen(state, profile, notes, viewModel)
                                 Tab.ACTIVITY -> ActivityScreen(state, profile, viewModel, { page = Page.PROFILE }) {
                                     trip = it
                                     page = Page.TRIPS

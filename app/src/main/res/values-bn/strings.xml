@@ -92,4 +92,6 @@
     <string name="trip_car">গাড়ি</string>
     <string name="trip_bus">বাস</string>
     <string name="trip_rickshaw">রিকশা</string>
+    <string name="weigh_title">ওজন মাপার সময়</string>
+    <string name="weigh_text">এক সপ্তাহ হয়ে গেছে। ওজন লিখতে Abeat Insight খুলুন।</string>
 </resources>

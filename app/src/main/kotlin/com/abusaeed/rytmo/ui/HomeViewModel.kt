@@ -28,6 +28,12 @@ import com.abusaeed.rytmo.data.RytmoDatabase
 import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.data.ThemeChoice
 import com.abusaeed.rytmo.domain.AdviceKind
+import com.abusaeed.rytmo.domain.Biokoop
+import com.abusaeed.rytmo.domain.Feel
+import com.abusaeed.rytmo.domain.RawCodec
+import com.abusaeed.rytmo.domain.Sample
+import com.abusaeed.rytmo.domain.Sex
+import com.abusaeed.rytmo.domain.Verify
 import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.DayRaw
 import com.abusaeed.rytmo.domain.DaySummary
@@ -65,6 +71,9 @@ data class Profile(
     val trackCycle: Boolean,
     val googleName: String,
     val googleEmail: String,
+    /** 0 means no goal. */
+    val goalKg: Float = 0f,
+    val sex: Sex? = null,
 )
 
 /** How things are shown. */
@@ -104,6 +113,8 @@ data class Privacy(
     val askAboutBackup: Boolean,
     val appLock: Boolean,
     val hideScreen: Boolean,
+    /** Android refused the automatic backup for being too large. */
+    val backupTooBig: Boolean = false,
 )
 
 enum class FileResult { SAVED, RESTORED, FAILED }
@@ -182,6 +193,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private fun readProfile() = Profile(
         settings.name, settings.birthDate, settings.age, settings.heightCm, settings.stepGoal,
         settings.sleepNeedMin, settings.wakeAt, settings.trackCycle, settings.googleName, settings.googleEmail,
+        settings.goalKg, settings.sex,
     )
 
     fun saveProfile(profile: Profile) {
@@ -193,6 +205,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         settings.sleepNeedMin = profile.sleepNeedMin
         settings.wakeAt = profile.wakeAt
         settings.trackCycle = profile.trackCycle
+        settings.goalKg = profile.goalKg
+        settings.sex = profile.sex
         mutableProfile.value = readProfile()
         // Load depends on the age, so earlier days are worked out again.
         if (settings.age != ageBefore) refresh()
@@ -312,6 +326,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             !settings.cloudBackup && System.currentTimeMillis() - settings.backupAskedAt > twoWeeks,
             settings.appLock,
             settings.hideScreen,
+            settings.cloudBackup && settings.backupOverQuota,
         )
     }
 
@@ -430,6 +445,49 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             loadNotes()
         }
     }
+
+    /** One rating a day: a new one takes the place of the earlier one. */
+    fun setFeel(rating: Int) {
+        viewModelScope.launch {
+            val dao = database.notes()
+            val zone = ZoneId.systemDefault()
+            val today = LocalDate.now()
+            dao.logs()
+                .filter { it.type == Feel.TYPE && Instant.ofEpochMilli(it.time).atZone(zone).toLocalDate() == today }
+                .forEach { dao.remove(it.id) }
+            dao.add(LogEntity(time = System.currentTimeMillis(), type = Feel.TYPE, value = rating.toDouble(), note = ""))
+            loadNotes()
+        }
+    }
+
+    /** A file for checking the band's direct readings against what the other apps wrote. */
+    fun exportCheck(uri: Uri) {
+        viewModelScope.launch {
+            mutableFile.value = null
+            mutableCheckFile.value = file {
+                val zone = ZoneId.systemDefault()
+                val today = LocalDate.now()
+                val first = today.minusDays(27)
+                val steps = runCatching {
+                    health.read(health.granted(), first.atStartOfDay(zone).toInstant(), Instant.now()).steps
+                }.getOrDefault(emptyList())
+                val bandSteps = band.state.value.minutes.mapNotNull { minute ->
+                    minute.steps?.takeIf { it > 0 }?.let { Sample(minute.time, it.toDouble(), Biokoop.SOURCE) }
+                }
+                withContext(Dispatchers.IO) {
+                    val days = database.days().raw().filter { it.date >= first.toString() }
+                        .associate { LocalDate.parse(it.date) to RawCodec.decode(it.data) }
+                    val text = Verify.report(days, steps, bandSteps, today, zone)
+                    val stream = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
+                    requireNotNull(stream).bufferedWriter().use { it.write(text) }
+                }
+                FileResult.SAVED
+            }
+        }
+    }
+
+    private val mutableCheckFile = MutableStateFlow<FileResult?>(null)
+    val checkFileResult = mutableCheckFile.asStateFlow()
 
     fun removeLog(id: Long) {
         viewModelScope.launch {

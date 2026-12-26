@@ -80,7 +80,7 @@ fun CoachScreen(coach: CoachController, state: HomeState, profile: Profile, note
             !CoachModel.phoneCanRun() -> Muted(tr("This phone's processor cannot run the AI coach.", "এই ফোনের processor-এ AI coach চলবে না।"))
             talk.stage == ModelStage.READY -> {
                 val brief = {
-                    CoachBrief.build(state.days, LocalDate.now(), profile.sleepNeedMin, profile.stepGoal, profile.age, notes.journal)
+                    CoachBrief.build(state.days, LocalDate.now(), profile.sleepNeedMin, profile.stepGoal, profile.age, notes.journal, notes.feelings())
                 }
                 Chat(talk, Modifier.weight(1f), { coach.ask(brief(), it) }, coach::stop)
             }

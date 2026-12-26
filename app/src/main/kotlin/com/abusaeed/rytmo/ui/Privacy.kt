@@ -1,6 +1,7 @@
 package com.abusaeed.rytmo.ui
 
 import android.app.KeyguardManager
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -13,13 +14,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -39,6 +43,14 @@ fun BackupQuestion(viewModel: HomeViewModel) {
             TextButton(onClick = viewModel::notNowBackup) { Text(tr("Not now", "এখন না")) }
         }
     }
+}
+
+/** Roughly what Android’s automatic backup would carry: everything the app keeps but the AI model. */
+private fun backupBytes(context: Context): Long {
+    fun size(folder: File?): Long =
+        folder?.walkTopDown()?.onEnter { it.name != "ai" }?.filter { it.isFile }?.sumOf { it.length() } ?: 0
+    return size(context.filesDir) + size(context.getDatabasePath("rytmo.db").parentFile) +
+        size(File(context.dataDir, "shared_prefs")) + size(context.getExternalFilesDir(null))
 }
 
 @Composable
@@ -68,6 +80,26 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
             },
             icon = Glyph.CLOUD, tint = Palette.Brand,
         )
+        if (privacy.cloudBackup) {
+            val size = remember { backupBytes(context) }
+            val megabytes = decimal(size / 1_048_576.0)
+            val near = privacy.backupTooBig || size > 20L * 1_048_576
+            Text(
+                when {
+                    privacy.backupTooBig -> tr(
+                        "Android refused the last backup: it takes 25 MB at most. Save a backup file below; that has no limit.",
+                        "শেষ backup Android নেয়নি: সর্বোচ্চ ২৫ MB নেয়। নিচের backup ফাইল সেভ করুন, তার সীমা নেই।",
+                    )
+                    near -> tr(
+                        "About $megabytes MB of the 25 MB Android takes. Save a backup file below as well.",
+                        "Android ২৫ MB পর্যন্ত নেয়, এখন প্রায় $megabytes MB। নিচের backup ফাইলও সেভ করে রাখুন।",
+                    )
+                    else -> tr("About $megabytes MB of the 25 MB Android takes.", "Android ২৫ MB পর্যন্ত নেয়, এখন প্রায় $megabytes MB।")
+                },
+                Modifier.padding(start = TEXT_START, end = 16.dp, bottom = 8.dp),
+                color = if (near) Palette.Warn else Palette.Muted, fontSize = 12.sp, lineHeight = 17.sp,
+            )
+        }
         Muted(
             tr(
                 "Android does this about once a day when the phone is charging on Wi-Fi, if Google backup is on in the phone’s settings. Switching it off stops new copies only.",

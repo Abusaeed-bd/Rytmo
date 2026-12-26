@@ -8,6 +8,7 @@ import java.time.LocalDate
  */
 object CoachBrief {
     private const val DAYS = 14L
+    private val FELT = listOf("very tired", "tired", "okay", "good", "great")
 
     private val RULES = """
         You are a calm wellness coach inside a health app.
@@ -30,6 +31,7 @@ object CoachBrief {
         stepGoal: Int,
         age: Int,
         habits: Map<LocalDate, Set<String>>,
+        feelings: Map<LocalDate, Int> = emptyMap(),
     ): String {
         val lines = days.filter { it.date > today.minusDays(DAYS) && it.date <= today }
             .sortedByDescending { it.date }
@@ -44,6 +46,7 @@ object CoachBrief {
                 day.steps?.let { facts += "steps $it" }
                 day.load?.let { facts += "load ${Math.round(it)} of 21" }
                 (RecoveryScore.compute(day.date, days, sleepNeedMin) as? Recovery.Ready)?.let { facts += "recovery ${it.score}%" }
+                feelings[day.date]?.let { facts += "said they felt ${FELT.getOrElse(it - 1) { "okay" }}" }
                 habits[day.date]?.filter { it != "none" }?.takeIf { it.isNotEmpty() }
                     ?.let { facts += "noted: " + it.sorted().joinToString(" ").replace('_', ' ') }
                 if (facts.isEmpty()) null else "${day.date}${if (day.date == today) " (today)" else ""}: ${facts.joinToString(", ")}"

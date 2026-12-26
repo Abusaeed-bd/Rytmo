@@ -5,6 +5,7 @@ import com.abusaeed.rytmo.domain.Experiment
 import com.abusaeed.rytmo.domain.DistanceUnit
 import com.abusaeed.rytmo.domain.EnergyUnit
 import com.abusaeed.rytmo.domain.HeightUnit
+import com.abusaeed.rytmo.domain.Sex
 import com.abusaeed.rytmo.domain.Units
 import com.abusaeed.rytmo.domain.WeightUnit
 import java.time.DayOfWeek
@@ -233,6 +234,34 @@ class Settings(context: Context) {
     var coachGpuTrying: Boolean
         get() = prefs.getBoolean("coachGpuTrying", false)
         set(value) { prefs.edit().putBoolean("coachGpuTrying", value).commit() }
+
+    /** A goal weight in kg, or 0. */
+    var goalKg: Float
+        get() = prefs.getFloat("goalKg", 0f)
+        set(value) = prefs.edit().putFloat("goalKg", value).apply()
+
+    /** Only asked for the resting energy estimate, and may be left empty. */
+    var sex: Sex?
+        get() = prefs.getString("sex", null)?.let { saved -> Sex.entries.firstOrNull { it.name == saved } }
+        set(value) = prefs.edit().putString("sex", value?.name).apply()
+
+    var weighNotice: Boolean
+        get() = prefs.getBoolean("weighNotice", false)
+        set(value) = prefs.edit().putBoolean("weighNotice", value).apply()
+
+    /** The day of the last weighing reminder, counted from 1970, or -1. */
+    var weighSent: Long
+        get() = prefs.getLong("weighSent", -1)
+        set(value) = prefs.edit().putLong("weighSent", value).apply()
+
+    /** Set when Android refused the last backup because there was more than it takes. */
+    var backupOverQuota: Boolean
+        get() = prefs.getBoolean("backupOverQuota", false)
+        set(value) = prefs.edit().putBoolean("backupOverQuota", value).apply()
+
+    var lastBackupBefore: Long
+        get() = prefs.getLong("lastBackupBefore", 0)
+        set(value) = prefs.edit().putLong("lastBackupBefore", value).apply()
 
     fun clear() {
         val language = prefs.getString("language", "en")

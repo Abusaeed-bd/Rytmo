@@ -3,6 +3,8 @@ package com.abusaeed.rytmo.data
 import android.util.Base64
 import com.abusaeed.rytmo.domain.DistanceUnit
 import com.abusaeed.rytmo.domain.EnergyUnit
+import com.abusaeed.rytmo.domain.Formula
+import com.abusaeed.rytmo.domain.Sex
 import com.abusaeed.rytmo.domain.HeightUnit
 import com.abusaeed.rytmo.domain.RawCodec
 import com.abusaeed.rytmo.domain.WeightUnit
@@ -24,6 +26,7 @@ object BackupFile {
         val days = database.days()
         val notes = database.notes()
         val root = JSONObject().put("app", "rytmo").put("format", FORMAT)
+            .put("formula", Formula.VERSION)
 
         root.put("daily", array(days.all()) { d ->
             JSONObject()
@@ -54,6 +57,7 @@ object BackupFile {
             JSONObject().put("age", settings.typedAge).put("sleepNeed", settings.sleepNeedMin)
                 .put("wakeAt", settings.wakeAt).put("cycle", settings.trackCycle)
                 .put("name", settings.name).put("birthDate", settings.birthDate?.toString())
+                .put("goalKg", settings.goalKg.toDouble()).put("sex", settings.sex?.name)
                 .put("heightCm", settings.heightCm.toDouble()).put("stepGoal", settings.stepGoal)
                 .put("heightUnit", settings.heightUnit.name).put("weightUnit", settings.weightUnit.name)
                 .put("distanceUnit", settings.distanceUnit.name).put("energyUnit", settings.energyUnit.name)
@@ -129,6 +133,8 @@ object BackupFile {
         settings.birthDate = runCatching { LocalDate.parse(o.optString("birthDate")) }.getOrNull()
         settings.heightCm = o.optDouble("heightCm", 0.0).toFloat()
         settings.stepGoal = o.optInt("stepGoal", 8000)
+        settings.goalKg = o.optDouble("goalKg", 0.0).toFloat()
+        settings.sex = Sex.entries.firstOrNull { it.name == o.optString("sex") }
         fun <T : Enum<T>> named(key: String, all: List<T>) = all.firstOrNull { it.name == o.optString(key) }
         named("heightUnit", HeightUnit.entries)?.let { settings.heightUnit = it }
         named("weightUnit", WeightUnit.entries)?.let { settings.weightUnit = it }

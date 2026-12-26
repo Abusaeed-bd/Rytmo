@@ -25,6 +25,7 @@ import com.abusaeed.rytmo.domain.Reminders
 import com.abusaeed.rytmo.domain.SleepPlan
 import com.abusaeed.rytmo.domain.VitalStatus
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -38,13 +39,14 @@ object Notices {
     private const val CHANNEL = "daily"
     private const val MORNING = 1
     private const val BED = 2
+    private const val WEIGH = 3
 
     fun allowed(context: Context) = Build.VERSION.SDK_INT < 33 ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     suspend fun check(context: Context) {
         val settings = Settings(context)
-        if (!allowed(context) || (!settings.morningNotice && !settings.bedNotice)) return
+        if (!allowed(context) || (!settings.morningNotice && !settings.bedNotice && !settings.weighNotice)) return
         val days = RytmoDatabase.get(context).days().all().map { it.toDomain() }
         val now = ZonedDateTime.now()
         val today = now.toLocalDate()
@@ -53,6 +55,18 @@ object Notices {
             morning(context, settings, days, today, minute, now)
         }
         if (settings.bedNotice) bed(context, settings, days, today, minute)
+        if (settings.weighNotice) weigh(context, settings, today, minute)
+    }
+
+    /** Says only that it is time; no weight is ever written in a notification. */
+    private suspend fun weigh(context: Context, settings: Settings, today: LocalDate, minute: Int) {
+        val last = RytmoDatabase.get(context).notes().logs().filter { it.type == "weight" }.maxOfOrNull { it.time }
+            ?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay() }
+        val sent = settings.weighSent.takeIf { it >= 0 }
+        if (!Reminders.weighDue(minute, today.toEpochDay(), last, sent)) return
+        val words = Language.wrap(context)
+        post(context, WEIGH, words.getString(R.string.weigh_title), words.getString(R.string.weigh_text))
+        settings.weighSent = today.toEpochDay()
     }
 
     private fun morning(

@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 private class Row3(val name: String, val glyph: Art, val color: Color, val unit: String, val minSpread: Double, val pick: (DaySummary) -> Double?)
 
 @Composable
-fun BodyScreen(state: HomeState, profile: Profile) {
+fun BodyScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel) {
     val date = LocalDate.now()
     val zone = ZoneId.systemDefault()
     val start = date.atStartOfDay(zone).toInstant()
@@ -78,6 +78,8 @@ fun BodyScreen(state: HomeState, profile: Profile) {
             )
         }
     }
+
+    Rise(1) { MeasuresCard(profile, notes, viewModel) }
 
     val heart = readings(DataType.HEART_RATE)
     Rise(1) {
