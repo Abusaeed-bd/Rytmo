@@ -226,6 +226,8 @@ private class Series(
 )
 
 @OptIn(ExperimentalLayoutApi::class)
+private val TREND_DAY = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
+
 @Composable
 private fun Trends(days: List<DaySummary>, profile: Profile) {
     // 0 stands for the current calendar week.
@@ -287,6 +289,10 @@ private fun Trends(days: List<DaySummary>, profile: Profile) {
                     } ?: Palette.Line
                 } else null,
                 format = series.format,
+                detail = { i ->
+                    val value = series.values[i]?.let { "${series.format(it)} ${series.unit}".trim() } ?: tr("no data", "ডেটা নেই")
+                    "${TREND_DAY.format(dates[i])} · $value"
+                },
             )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

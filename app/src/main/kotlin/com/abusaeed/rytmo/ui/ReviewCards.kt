@@ -1,5 +1,7 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -272,15 +274,35 @@ fun StressMapCard(state: HomeState, viewModel: HomeViewModel) {
         val map = remember(list) { StressMap.of(list, ZoneId.systemDefault(), first, today) }
         val line = Palette.Line
         val description = tr("Stress by hour for seven days", "সাত দিনের ঘণ্টাভিত্তিক stress")
+        // The day and the hour under the finger.
+        var picked by remember(map) { mutableStateOf<Pair<Int, Int>?>(null) }
+        val told = picked?.let { (row, hour) ->
+            val value = map[row].hours[hour]
+            "${WEEKDAY.format(map[row].date)} · ${hourSpan(hour)} · " + when {
+                value == null -> tr("too few readings", "রিডিং কম")
+                value <= 30 -> "${value.roundToInt()} " + tr("calm", "শান্ত")
+                value <= 60 -> "${value.roundToInt()} " + tr("raised", "বাড়তি")
+                else -> "${value.roundToInt()} " + tr("high", "বেশি")
+            }
+        }
+        Readout(told, picked?.let { (row, hour) -> map[row].hours[hour]?.let(::stressColor) } ?: Palette.Energy)
+        val ink = Palette.Ink
         Column(Modifier.padding(top = 10.dp).semantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            map.forEach { day ->
+            map.forEachIndexed { row, day ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(WEEKDAY.format(day.date), Modifier.width(48.dp), color = Palette.Muted, fontSize = 11.sp)
                     val colors = day.hours.map { hour -> hour?.let(::stressColor) ?: line }
-                    Canvas(Modifier.weight(1f).height(18.dp)) {
+                    val touched = Modifier.scrub { at -> picked = row to (at.x / size.width * 24).toInt().coerceIn(0, 23) }
+                    Canvas(Modifier.weight(1f).height(22.dp).then(touched)) {
                         val cell = size.width / 24
                         colors.forEachIndexed { hour, color ->
                             drawRoundRect(color, Offset(hour * cell + 0.5.dp.toPx(), 0f), Size(cell - 1.dp.toPx(), size.height), CornerRadius(3.dp.toPx()))
+                            if (picked == row to hour) {
+                                drawRoundRect(
+                                    ink, Offset(hour * cell, 0f), Size(cell, size.height), CornerRadius(3.dp.toPx()),
+                                    style = Stroke(2.dp.toPx()),
+                                )
+                            }
                         }
                     }
                 }

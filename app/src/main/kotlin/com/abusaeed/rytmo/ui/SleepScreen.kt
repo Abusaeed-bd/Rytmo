@@ -135,11 +135,11 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
                     val heart = during(state.recent.heartRate)
                     Muted("$heartName (bpm)")
                     if (heart.isEmpty()) Muted(tr("No readings", "রিডিং নেই"))
-                    else TimeChart(heart, from, to, listOf(50, 70, 90), Palette.Heart, heartName)
+                    else TimeChart(heart, from, to, listOf(50, 70, 90), Palette.Heart, heartName, unit = "bpm")
                     val hrv = during(state.recent.hrv)
                     Muted("HRV (ms)")
                     if (hrv.isEmpty()) Muted(tr("No readings", "রিডিং নেই"))
-                    else TimeChart(hrv, from, to, listOf(20, 60, 100), Palette.Hrv, "HRV")
+                    else TimeChart(hrv, from, to, listOf(20, 60, 100), Palette.Hrv, "HRV", unit = "ms")
                 }
             }
         }

@@ -100,3 +100,9 @@ light form. The colour table is `ui/Accents.kt`; colours that carry a meaning do
 `ui/Icons.kt` holds every icon as layers on a 24 by 24 grid, each with its own motion; `ui/ArtIcon.kt`
 draws them. In the tab bar only the chosen icon moves, settings icons draw in once, and nothing moves
 when the phone has animations turned off.
+
+## Touching the charts (0.19)
+
+A tap, or a finger drawn sideways, on any chart says what is there and when: the sleep stage with its
+length and times, the reading nearest that moment, the hour's steps or heart rate, a day's value, or a
+cell of the stress map. A stretch with no reading says so; nothing is filled in.

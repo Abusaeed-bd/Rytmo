@@ -169,9 +169,14 @@ fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, ope
                 val byHour = list.groupBy { it.time.atZone(zone).hour }
                 BarChart(
                     (0..23).map { hour -> byHour[hour]?.sumOf { it.value } },
-                    (0..23).map { if (it % 6 == 0) "$it" else "" },
+                    (0..23).map { if (it % 3 == 0) shortTime(it * 60) else "" },
                     Palette.Move,
                     tr("Steps by hour", "ঘণ্টাভিত্তিক পদক্ষেপ"),
+                    detail = { hour ->
+                        val count = byHour[hour]?.sumOf { it.value }?.toLong()
+                        "${hourSpan(hour)} · " + if (count == null) tr("no data", "ডেটা নেই")
+                        else tr("${number(count)} steps", "${number(count)} পদক্ষেপ")
+                    },
                 )
                 Muted(tr("Each app counts separately. They are never added together.", "প্রতিটা অ্যাপ আলাদা গোনে। কখনো যোগ করা হয় না।"))
             }
@@ -205,7 +210,7 @@ private fun Exercise(session: Sample, heart: List<Sample>) {
             Row(Modifier.padding(vertical = 4.dp)) {
                 Pill(tr("Average ${during.map { it.value }.average().roundToInt()} bpm", "গড় ${during.map { it.value }.average().roundToInt()} bpm"), Palette.Heart)
             }
-            TimeChart(during.map { it.time to it.value }, session.time, end, listOf(80, 120), Palette.Heart, tr("Heart rate", "হার্ট রেট"), peaks = 0)
+            TimeChart(during.map { it.time to it.value }, session.time, end, listOf(80, 120), Palette.Heart, tr("Heart rate", "হার্ট রেট"), peaks = 0, unit = "bpm")
         }
     }
 }

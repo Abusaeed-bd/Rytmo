@@ -110,7 +110,7 @@ fun BodyScreen(state: HomeState, profile: Profile) {
             if (hrv.isEmpty()) {
                 Muted(tr("No readings", "রিডিং নেই"))
             } else {
-                TimeChart(hrv.map { it.time to it.value }, start, end, listOf(20, 60, 100), Palette.Hrv, "HRV", usualHrv)
+                TimeChart(hrv.map { it.time to it.value }, start, end, listOf(20, 60, 100), Palette.Hrv, "HRV", usualHrv, unit = "ms")
                 if (usualHrv != null) Muted(tr("Dashed line: your usual night, ${usualHrv.roundToInt()} ms", "কাটা দাগ: আপনার রাতের স্বাভাবিক, ${usualHrv.roundToInt()} ms"))
             }
         }
@@ -125,7 +125,7 @@ fun BodyScreen(state: HomeState, profile: Profile) {
                 }
             }
             if (spo2.isEmpty()) Muted(tr("No readings", "রিডিং নেই"))
-            else TimeChart(spo2.map { it.time to it.value }, start, end, listOf(94, 97, 100), Palette.Oxygen, "SpO2", peaks = 0)
+            else TimeChart(spo2.map { it.time to it.value }, start, end, listOf(94, 97, 100), Palette.Oxygen, "SpO2", peaks = 0, unit = "%")
         }
     }
 
@@ -144,7 +144,7 @@ fun BodyScreen(state: HomeState, profile: Profile) {
                 )
             } else {
                 Muted(tr("latest, at ${clock(stress.last().time)}", "সর্বশেষ, ${clock(stress.last().time)}-এ"))
-                if (stress.size > 1) TimeChart(stress.map { it.time to it.value }, start, end, listOf(30, 60, 80), Palette.Energy, "Stress")
+                if (stress.size > 1) TimeChart(stress.map { it.time to it.value }, start, end, listOf(30, 60, 80), Palette.Energy, "Stress", unit = "stress")
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill(tr("Average ${stress.map { it.value }.average().roundToInt()}", "গড় ${stress.map { it.value }.average().roundToInt()}"), Palette.Energy)
                     Pill(tr("Highest ${stress.maxOf { it.value }.roundToInt()}", "সর্বোচ্চ ${stress.maxOf { it.value }.roundToInt()}"), Palette.Warn)
