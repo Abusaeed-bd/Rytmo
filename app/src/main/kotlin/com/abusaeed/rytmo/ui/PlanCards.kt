@@ -81,7 +81,7 @@ fun LoadGoalCard(state: HomeState, profile: Profile, load: Double?) {
             }
             Muted(
                 tr(
-                    "${week.size} days so far · goal ${decimal(weekly.low)} – ${decimal(weekly.high)}",
+                    "${week.size} ${if (week.size == 1) "day" else "days"} so far · goal ${decimal(weekly.low)} – ${decimal(weekly.high)}",
                     "এ পর্যন্ত ${week.size} দিন · লক্ষ্য ${decimal(weekly.low)} – ${decimal(weekly.high)}",
                 ),
             )

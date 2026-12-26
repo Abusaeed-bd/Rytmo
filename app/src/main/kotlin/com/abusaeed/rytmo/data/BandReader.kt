@@ -1,8 +1,11 @@
 package com.abusaeed.rytmo.data
 
 import android.content.Context
+import com.abusaeed.rytmo.domain.BandReply
 import com.abusaeed.rytmo.domain.Biokoop
 import com.abusaeed.rytmo.domain.DayRaw
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -22,6 +25,9 @@ object BandReader {
     /** Before this hour the band may still hold late minutes of the day before. */
     private const val LATE_HOUR = 4
 
+    private const val MINUTE_ROUNDS = 12
+    private const val CLOSE_ENOUGH = 5L
+
     suspend fun ask(link: BandLink, answered: (BandPart, LocalDate, Boolean) -> Unit) {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
@@ -38,9 +44,31 @@ object BandReader {
         if (LocalTime.now(zone).hour < LATE_HOUR) {
             part(BandPart.MINUTES, Biokoop.Query.MINUTES, today.minusDays(1), today.minusDays(1))
         }
-        part(BandPart.MINUTES, Biokoop.Query.MINUTES, today, today)
+        newerMinutes(link, today, start(today), end(today), answered)
         part(BandPart.STRESS, Biokoop.Query.STRESS, today.minusDays(1), today.minusDays(1))
         part(BandPart.STRESS, Biokoop.Query.STRESS, today, today)
+    }
+
+    /**
+     * One answer holds only so many minutes, and they are not always the latest ones. While it ends
+     * well before now, the same request is made again from where it ended. It stops as soon as the
+     * band has nothing later to give.
+     */
+    private suspend fun newerMinutes(
+        link: BandLink,
+        today: LocalDate,
+        from: Instant,
+        to: Instant,
+        answered: (BandPart, LocalDate, Boolean) -> Unit,
+    ) {
+        var after = from
+        for (round in 1..MINUTE_ROUNDS) {
+            val reply = link.read(Biokoop.Query.MINUTES, after, to) as? BandReply.Minutes
+            if (round == 1) answered(BandPart.MINUTES, today, reply != null)
+            val last = reply?.minutes?.maxOfOrNull { it.time } ?: return
+            if (last < after || Duration.between(last, Instant.now()).toMinutes() < CLOSE_ENOUGH) return
+            after = last.plusSeconds(60)
+        }
     }
 
     /** The oldest night asked for may be cut off at its start, so it is not kept. */

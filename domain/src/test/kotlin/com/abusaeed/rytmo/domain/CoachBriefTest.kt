@@ -24,4 +24,16 @@ class CoachBriefTest {
         assertTrue("2026-02-18" !in text)
         assertTrue("age" !in text.substringAfter("The person:").substringBefore('\n'))
     }
+
+    @Test
+    fun theWeekAndTodaysRecoveryAreWorkedOutForTheModel() {
+        val days = (0L..20L).map {
+            DaySummary(today.minusDays(it), asleepMin = if (it == 0L) 400 else 480, hrvMs = 50.0, sleepHr = if (it == 0L) 75.0 else 64.0)
+        }
+        val text = CoachBrief.build(days, today, 480, 8000, 40, emptyMap())
+        assertTrue("shortest 6h 40m on 2026-03-20" in text)
+        assertTrue("1 nights were under the need" in text)
+        assertTrue("sleeping heart rate 75, higher than the usual 64 (scores 0 of 100)" in text)
+        assertTrue("The weakest part is sleeping heart rate." in text)
+    }
 }

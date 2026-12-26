@@ -10,11 +10,17 @@ object CoachBrief {
     private const val DAYS = 14L
 
     private val RULES = """
-        You are a calm, friendly wellness coach inside a health app.
-        Answer in the language of the question: Bangla for Bangla or Banglish, English for English.
-        Use only the figures below. If something is not there, say you do not have it. Never make up a number.
-        You are not a doctor. Do not diagnose and do not advise on medicines. For a worrying symptom, say to see a doctor.
-        Keep answers short, with at most three practical suggestions.
+        You are a calm wellness coach inside a health app.
+        Write the whole answer in the language of the question: Bangla for Bangla or Banglish, English for English.
+        No greeting and no emoji. Start with the answer itself and quote this person's numbers from below.
+        Then give at most three short suggestions that follow from those numbers.
+        Use only the figures below. Do not work out new ones. If something is not there, say you do not have it.
+        You are not a doctor. Do not diagnose and do not advise on medicines. Mention a doctor only if asked about a symptom or illness.
+
+        About Recovery: it is made of HRV against the person's usual (40%), sleeping heart rate against their usual (30%)
+        and hours slept against need (30%). Higher HRV, a lower sleeping heart rate and enough sleep raise it.
+        Walking more steps does not raise it. What usually helps: more sleep, a regular bed time, an easier day when it is low,
+        and less late caffeine, heavy meals and phone at night.
     """.trimIndent()
 
     fun build(
@@ -48,7 +54,55 @@ object CoachBrief {
             "step goal $stepGoal",
         ).joinToString(", ")
         val figures = if (lines.isEmpty()) "There are no readings yet." else lines.joinToString("\n")
-        return "$RULES\n\nToday is $today. The person: $person.\nTheir recent days, newest first:\n$figures"
+        val summary = (listOfNotNull(recovery(days, today, sleepNeedMin)) + week(days, today, sleepNeedMin))
+            .joinToString("\n")
+        return "$RULES\n\nToday is $today. The person: $person.\n" +
+            (if (summary.isEmpty()) "" else "$summary\n") +
+            "Their recent days, newest first:\n$figures"
+    }
+
+    /** Today's score taken apart, so the model is told what holds it back instead of guessing. */
+    private fun recovery(days: List<DaySummary>, today: LocalDate, need: Int): String? {
+        val ready = RecoveryScore.compute(today, days, need) as? Recovery.Ready ?: return null
+        fun against(value: Double, usual: Baseline): String {
+            val gap = (value - usual.mean) / usual.sd
+            val where = if (gap > 0.5) "higher than" else if (gap < -0.5) "lower than" else "close to"
+            return "${Math.round(value)}, $where the usual ${Math.round(usual.mean)}"
+        }
+        val short = ready.needMin - ready.asleepMin
+        val parts = listOf(
+            "HRV ${against(ready.hrvMs, ready.hrvBaseline)} (scores ${ready.hrvPart} of 100)",
+            "sleeping heart rate ${against(ready.sleepHr, ready.sleepHrBaseline)} (scores ${ready.sleepHrPart} of 100)",
+            "slept ${length(ready.asleepMin)}, " +
+                (if (short > 0) "${length(short)} less than needed" else "as much as needed") +
+                " (scores ${ready.sleepPart} of 100)",
+        )
+        val weakest = listOf(
+            "HRV" to ready.hrvPart, "sleeping heart rate" to ready.sleepHrPart, "sleep length" to ready.sleepPart,
+        ).minBy { it.second }.first
+        return "Recovery today is ${ready.score} of 100: ${parts.joinToString("; ")}. The weakest part is $weakest."
+    }
+
+    /** The week added up here, because a small model is poor at arithmetic. */
+    private fun week(days: List<DaySummary>, today: LocalDate, need: Int): List<String> {
+        val recent = days.filter { it.date > today.minusDays(7) && it.date <= today }
+        val nights = recent.mapNotNull { day -> day.asleepMin?.let { day.date to it } }
+        val lines = mutableListOf<String>()
+        if (nights.size >= 2) {
+            val shortest = nights.minBy { it.second }
+            val longest = nights.maxBy { it.second }
+            lines += "Last 7 days of sleep: average ${length(nights.map { it.second }.average().toInt())} over " +
+                "${nights.size} nights; shortest ${length(shortest.second)} on ${shortest.first}; " +
+                "longest ${length(longest.second)} on ${longest.first}; " +
+                "${nights.count { it.second < need }} nights were under the need."
+        }
+        val others = listOfNotNull(
+            recent.mapNotNull { it.hrvMs }.takeIf { it.size >= 2 }?.let { "HRV ${Math.round(it.average())} ms" },
+            recent.mapNotNull { it.sleepHr }.takeIf { it.size >= 2 }?.let { "sleeping heart rate ${Math.round(it.average())}" },
+            recent.mapNotNull { it.steps }.takeIf { it.size >= 2 }?.let { "steps ${Math.round(it.average())}" },
+        )
+        if (others.isNotEmpty()) lines += "Last 7 days on average: ${others.joinToString(", ")}."
+        return lines
     }
 
     private fun length(minutes: Int) = "${minutes / 60}h ${minutes % 60}m"

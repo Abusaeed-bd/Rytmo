@@ -236,8 +236,8 @@ fun BodyClockCard(days: List<DaySummary>) {
             }
             Muted(
                 tr(
-                    "Start winding down around ${clock(clockOf.bed - 30)}. From ${clockOf.nights} nights.",
-                    "${clock(clockOf.bed - 30)}-এর দিকে ঘুমের প্রস্তুতি শুরু করুন। ${clockOf.nights} রাতের হিসাব।",
+                    "What you usually do, from ${clockOf.nights} nights. For tonight's bed time, see the Sleep tab.",
+                    "${clockOf.nights} রাতে আপনি সাধারণত যা করেন। আজ রাতে কখন ঘুমাবেন, তা ঘুম ট্যাবে দেখুন।",
                 ),
             )
         }
