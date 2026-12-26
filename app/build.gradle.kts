@@ -5,6 +5,12 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 android {
     namespace = "com.abusaeed.rytmo"
     compileSdk = 36
@@ -13,8 +19,10 @@ android {
         applicationId = "com.abusaeed.rytmo"
         minSdk = 28
         targetSdk = 36
-        versionCode = 29
-        versionName = "0.21.0"
+        versionCode = 30
+        versionName = "0.22.0"
+        // Phones only; leaving out the emulator builds of the AI library keeps the app smaller.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // The build server keeps one key outside the repository, so a new build installs
@@ -29,10 +37,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     buildFeatures {
@@ -52,9 +56,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
-    implementation("androidx.room:room-runtime:2.7.2")
-    implementation("androidx.room:room-ktx:2.7.2")
-    ksp("androidx.room:room-compiler:2.7.2")
+    implementation("androidx.room:room-runtime:2.8.4")
+    implementation("androidx.room:room-ktx:2.8.4")
+    ksp("androidx.room:room-compiler:2.8.4")
 
     implementation("androidx.health.connect:connect-client:1.1.0")
 
@@ -66,6 +70,9 @@ dependencies {
 
     // Handing the camera a place to put a photo.
     implementation("androidx.core:core-ktx:1.16.0")
+
+    // The AI coach, which runs on the phone.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
 
     // Sign in with Google.
     implementation("androidx.credentials:credentials:1.5.0")

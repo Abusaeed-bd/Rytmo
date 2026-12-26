@@ -135,6 +135,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     val weather = WeatherController(application, viewModelScope)
 
+    val coach = CoachController(application, viewModelScope)
+
     val trips = database.trips().watch().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun renameTrip(id: Long, kind: String) {
@@ -153,7 +155,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** The average of the heart rate readings saved from that stretch of time, if any. */
     suspend fun heartDuring(from: Long, to: Long): Int? = repository.heartBetween(Instant.ofEpochMilli(from), Instant.ofEpochMilli(to))
 
-    override fun onCleared() = band.close()
+    override fun onCleared() {
+        band.close()
+        coach.leave()
+    }
 
     private val mutableExperiment = MutableStateFlow(settings.experiment)
     val experiment = mutableExperiment.asStateFlow()
@@ -378,6 +383,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteEverything() {
         viewModelScope.launch {
             band.close()
+            coach.delete()
             job?.cancelAndJoin()
             TripRecorder.unregister(getApplication())
             TripRecorder.discard(getApplication())

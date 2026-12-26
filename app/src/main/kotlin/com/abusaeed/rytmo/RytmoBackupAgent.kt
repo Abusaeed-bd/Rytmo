@@ -9,7 +9,8 @@ import com.abusaeed.rytmo.data.Settings
 
 /**
  * Android's own backup to the user's Google account, only when the user has switched it on.
- * The app sends none of this itself; its own use of the internet is the optional weather and food photos.
+ * The app sends none of this itself; its own use of the internet is the optional weather, food photos and the
+ * fetching of the AI coach's model. The model itself is left out of backups.
  */
 class RytmoBackupAgent : BackupAgent() {
     override fun onFullBackup(data: FullBackupDataOutput) {

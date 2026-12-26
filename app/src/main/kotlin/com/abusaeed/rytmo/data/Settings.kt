@@ -221,6 +221,19 @@ class Settings(context: Context) {
             edit.apply()
         }
 
+    /** Android's own number for the download of the AI coach's model, or 0. */
+    var coachDownload: Long
+        get() = prefs.getLong("coachDownload", 0)
+        set(value) = prefs.edit().putLong("coachDownload", value).apply()
+
+    /**
+     * Set while the graphics chip is being tried for the AI coach. If it is still set the next time,
+     * the app closed in the middle, so the processor is used instead. Written at once, for that reason.
+     */
+    var coachGpuTrying: Boolean
+        get() = prefs.getBoolean("coachGpuTrying", false)
+        set(value) { prefs.edit().putBoolean("coachGpuTrying", value).commit() }
+
     fun clear() {
         val language = prefs.getString("language", "en")
         prefs.edit().clear().putString("language", language).apply()

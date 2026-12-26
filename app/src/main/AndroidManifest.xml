@@ -21,7 +21,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
-    <!-- The weather, and a food photo the person chooses to send. Both are off until switched on; health data is never sent. -->
+    <!-- The weather, a food photo the person chooses to send, and fetching the AI coach's model. All are off until asked for; health data is never sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
@@ -46,9 +46,15 @@
         android:allowBackup="true"
         android:backupAgent=".RytmoBackupAgent"
         android:fullBackupOnly="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="Abeat"
         android:theme="@style/Theme.Rytmo">
+
+        <!-- Lets the AI coach use the graphics chip, where the phone has one that can. -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
 
         <activity
             android:name=".MainActivity"

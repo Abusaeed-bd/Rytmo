@@ -55,7 +55,7 @@ enum class Tab(val icon: Int, val en: String, val bn: String) {
     INSIGHTS(R.drawable.ic_tab_insights, "Insights", "বিশ্লেষণ"),
 }
 
-private enum class Page { TABS, SETTINGS, PROFILE, CHECK, BAND, TRIPS }
+private enum class Page { TABS, SETTINGS, PROFILE, CHECK, BAND, TRIPS, COACH }
 
 @Composable
 fun RytmoApp(
@@ -108,6 +108,11 @@ private fun Screens(
 
     if (page == Page.CHECK) {
         DataCheckScreen(viewModel) { page = Page.SETTINGS }
+        return
+    }
+    if (page == Page.COACH) {
+        // It scrolls by itself and keeps the box for typing at the bottom.
+        CoachScreen(viewModel.coach, state, profile, notes) { page = Page.TABS }
         return
     }
     BackHandler(enabled = page == Page.TABS && tab != Tab.TODAY) { tab = Tab.TODAY }
@@ -198,7 +203,7 @@ private fun Screens(
                                     trip = it
                                     page = Page.TRIPS
                                 }
-                                Tab.INSIGHTS -> InsightsScreen(state, profile, notes, viewModel)
+                                Tab.INSIGHTS -> InsightsScreen(state, profile, notes, viewModel) { page = Page.COACH }
                             }
                         }
                     }
