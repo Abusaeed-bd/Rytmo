@@ -69,11 +69,11 @@ fun Divide() {
 /** Where a row's text begins: padding, icon and gap. */
 val TEXT_START = 64.dp
 
-/** A still icon on a soft square of its own colour. */
+/** An icon that draws itself in once, on a soft square of its own colour. */
 @Composable
-fun Badge(glyph: String, tint: Color) {
+fun Badge(art: Art, tint: Color) {
     Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-        GlyphIcon(glyph, tint, 20.dp)
+        ArtIcon(art, tint, 23.dp, play = Play.ONCE)
     }
 }
 
@@ -81,7 +81,7 @@ fun Badge(glyph: String, tint: Color) {
 @Composable
 fun <T> SegmentRow(
     title: String,
-    icon: String,
+    icon: Art,
     tint: Color,
     options: List<Pair<T, String>>,
     selected: T,
@@ -123,7 +123,7 @@ fun SettingRow(
     sub: String? = null,
     color: Color = Palette.Ink,
     onClick: (() -> Unit)? = null,
-    icon: String? = null,
+    icon: Art? = null,
     tint: Color = Palette.Brand,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -153,7 +153,7 @@ fun SwitchRow(
     change: (Boolean) -> Unit,
     sub: String? = null,
     enabled: Boolean = true,
-    icon: String? = null,
+    icon: Art? = null,
     tint: Color = Palette.Brand,
 ) {
     SettingRow(title, sub = sub, icon = icon, tint = tint, trailing = { Switch(checked = on, onCheckedChange = change, enabled = enabled) })

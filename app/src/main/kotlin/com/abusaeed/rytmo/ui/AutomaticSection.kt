@@ -89,7 +89,7 @@ fun AutomaticSection(onChooseBand: () -> Unit) {
             bed,
             { change("bed", it) },
             sub = tr("From your wake time and sleep need", "আপনার ওঠার সময় ও ঘুমের দরকার থেকে"),
-            icon = Glyph.MOON, tint = Palette.Sleep,
+            icon = Glyph.SLEEP, tint = Palette.Sleep,
         )
     }
     if (refused) Muted(tr("Notifications are off for this app in the phone's settings.", "ফোনের সেটিংসে এই অ্যাপের নোটিফিকেশন বন্ধ আছে।"))

@@ -112,9 +112,9 @@ fun HeroCard(
 
 /** Square buttons to the places used most. */
 @Composable
-fun Shortcuts(items: List<Triple<String, String, () -> Unit>>) {
+fun Shortcuts(items: List<Triple<Art, String, () -> Unit>>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        items.forEach { (glyph, name, go) ->
+        items.forEach { (art, name, go) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(
                     Modifier
@@ -123,7 +123,7 @@ fun Shortcuts(items: List<Triple<String, String, () -> Unit>>) {
                         .semantics { contentDescription = name }
                         .clickable(role = Role.Button, onClick = go),
                     contentAlignment = Alignment.Center,
-                ) { GlyphIcon(glyph, Palette.Ink, 23.dp) }
+                ) { ArtIcon(art, Palette.Ink, 28.dp) }
                 Text(name, color = Palette.Muted, fontSize = 11.sp, maxLines = 1)
             }
         }

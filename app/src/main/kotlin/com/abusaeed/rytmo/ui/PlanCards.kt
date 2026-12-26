@@ -49,7 +49,7 @@ fun LoadGoalCard(state: HomeState, profile: Profile, load: Double?) {
     val today = LocalDate.now()
     val target = LoadTarget.daily(today, state.days, profile.sleepNeedMin)
     TintCard(Palette.MoveDeep) {
-        CardHead(tr("Load goal", "লোডের লক্ষ্য"), Glyph.FLAME, Palette.MoveDeep, Motion.FLICKER) {
+        CardHead(tr("Load goal", "লোডের লক্ষ্য"), Glyph.LOAD, Palette.MoveDeep) {
             target?.let { Pill("${decimal(it.low)} – ${decimal(it.high)}", Palette.MoveDeep) }
         }
         if (profile.age == 0) {
@@ -100,7 +100,7 @@ fun LoadGoalCard(state: HomeState, profile: Profile, load: Double?) {
 fun ResilienceCard(state: HomeState, profile: Profile) {
     val result = ResilienceScore.compute(LocalDate.now(), state.days, profile.sleepNeedMin, ZoneId.systemDefault())
     TintCard(Palette.Brand) {
-        CardHead(tr("Resilience", "সহনশক্তি"), Glyph.SPARK, Palette.Brand, Motion.BREATHE) {
+        CardHead(tr("Resilience", "সহনশক্তি"), Glyph.RESILIENCE, Palette.Brand) {
             if (result is ResilienceResult.Ready) {
                 when (result.level) {
                     Resilience.STRONG -> Pill(tr("Strong", "ভালো"), Palette.Good)

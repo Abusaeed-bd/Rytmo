@@ -94,3 +94,9 @@ VO₂max estimate from age and sleeping heart rate. Neither needs a new permissi
 
 Settings > Display > Colour: Forest, Ocean, Plum, Sunset, Rose or Graphite, each with a dark and a
 light form. The colour table is `ui/Accents.kt`; colours that carry a meaning do not change.
+
+## Icons (0.18)
+
+`ui/Icons.kt` holds every icon as layers on a 24 by 24 grid, each with its own motion; `ui/ArtIcon.kt`
+draws them. In the tab bar only the chosen icon moves, settings icons draw in once, and nothing moves
+when the phone has animations turned off.

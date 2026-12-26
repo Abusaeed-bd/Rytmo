@@ -120,7 +120,7 @@ fun ReportCard(days: List<DaySummary>, profile: Profile) {
     }
 
     TintCard {
-        CardHead(tr("Report", "রিপোর্ট"), Glyph.PEN, Palette.Brand, filled = false)
+        CardHead(tr("Report", "রিপোর্ট"), Glyph.REPORT, Palette.Brand)
         Muted(
             tr(
                 "A PDF of the last 30 days, to keep or to show a doctor. Whoever has the file can read it.",

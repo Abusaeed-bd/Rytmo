@@ -107,7 +107,7 @@ fun SettingsScreen(
             ) { viewModel.savePrefs(prefs.copy(distanceUnit = it)) }
             Divide()
             SegmentRow(
-                tr("Energy", "শক্তি"), Glyph.FLAME, Palette.MoveDeep,
+                tr("Energy", "শক্তি"), Glyph.CALORIES, Palette.MoveDeep,
                 listOf(EnergyUnit.KCAL to "kcal", EnergyUnit.KJ to "kJ"),
                 prefs.energyUnit,
             ) { viewModel.savePrefs(prefs.copy(energyUnit = it)) }
@@ -183,7 +183,7 @@ fun SettingsScreen(
         )
         if (weather.on) {
             Divide()
-            SettingRow(tr("Turn weather off", "আবহাওয়া বন্ধ করুন"), onClick = viewModel.weather::turnOff, icon = Glyph.EYE_OFF, tint = Palette.Muted)
+            SettingRow(tr("Turn weather off", "আবহাওয়া বন্ধ করুন"), onClick = viewModel.weather::turnOff, icon = Glyph.EYEOFF, tint = Palette.Muted)
         }
     }
     if (weatherSetup) WeatherSetup(viewModel.weather) { weatherSetup = false }
@@ -201,7 +201,7 @@ fun SettingsScreen(
 private fun ColourRow(selected: Accent, choose: (Accent) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Badge(Glyph.DROP, Palette.Brand)
+            Badge(Glyph.PALETTE, Palette.Brand)
             Text(tr("Colour", "রং"), Modifier.weight(1f), fontSize = 15.sp)
             val name = selected.label()
             Text(tr(name.first, name.second), color = Palette.Muted, fontSize = 13.sp)

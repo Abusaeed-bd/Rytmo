@@ -137,7 +137,7 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
 
     state.live?.let { live ->
         TintCard(Palette.Heart) {
-            CardHead(tr("Heart rate now", "এখনকার হার্ট রেট"), Glyph.HEART, Palette.Heart, Motion.BEAT, period = 900)
+            CardHead(tr("Heart rate now", "এখনকার হার্ট রেট"), Glyph.HEART, Palette.Heart)
             BigValue("${live.heartRate}", "bpm", size = 40)
             Muted(clock(live.time))
         }

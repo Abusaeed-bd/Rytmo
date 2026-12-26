@@ -123,10 +123,10 @@ fun TodayScreen(
     Rise(2) {
         Shortcuts(
             listOf(
-                Triple(Glyph.MOON, tr("Sleep", "ঘুম")) { open(Tab.SLEEP) },
+                Triple(Glyph.SLEEP, tr("Sleep", "ঘুম")) { open(Tab.SLEEP) },
                 Triple(Glyph.HEART, tr("Heart", "হার্ট")) { open(Tab.BODY) },
-                Triple(Glyph.FLAME, tr("Activity", "চলাফেরা")) { open(Tab.ACTIVITY) },
-                Triple(Glyph.PEN, tr("Journal", "জার্নাল")) { open(Tab.INSIGHTS) },
+                Triple(Glyph.ACTIVITY, tr("Activity", "চলাফেরা")) { open(Tab.ACTIVITY) },
+                Triple(Glyph.JOURNAL, tr("Journal", "জার্নাল")) { open(Tab.INSIGHTS) },
                 Triple(Glyph.BAND, tr("Band", "ব্যান্ড"), openBand),
             ),
         )
@@ -178,7 +178,7 @@ fun TodayScreen(
                     else -> tr("${number(goal - steps)} to go", "আর ${number(goal - steps)}")
                 },
                 Modifier.fillMaxWidth(), { open(Tab.ACTIVITY) },
-            ) { MovingIcon(Glyph.WALKER, Palette.Brand, Motion.BOB, filled = false, period = 900) }
+            ) { IconChip(Glyph.STEPS, Palette.Brand) }
         }
     }
     CardRow {
@@ -190,8 +190,7 @@ fun TodayScreen(
                 latestHeart?.let { tr("at ${clock(it.time)}", "${clock(it.time)}-এ") } ?: none,
                 Palette.Heart, Modifier.fillMaxWidth(),
                 onClick = { open(Tab.BODY) },
-                // A new beat speed needs a new animation.
-                icon = { key(beat) { MovingIcon(Glyph.HEART, Palette.Heart, if (bpm == null) Motion.NONE else Motion.BEAT, period = beat) } },
+                icon = { IconChip(Glyph.HEART, Palette.Heart, moving = bpm != null, tempo = beat) },
                 extra = {
                     if (bpm != null) PulseLine(Palette.Heart, Modifier.fillMaxWidth().height(18.dp), 1600)
                     else Spacer(Modifier.height(18.dp))
@@ -206,14 +205,14 @@ fun TodayScreen(
                     ?: if (percent != null) tr("last night", "গত রাতে") else none,
                 Palette.Oxygen, Modifier.fillMaxWidth(), fraction = percent?.let { p * it / 100f },
                 onClick = { open(Tab.BODY) },
-                icon = { MovingIcon(Glyph.DROP, Palette.Oxygen, Motion.BOB, period = 1800) },
+                icon = { IconChip(Glyph.SPO2, Palette.Oxygen) },
             )
         }
     }
     Rise(8) {
         val now = energy?.last()?.second
         TintCard {
-            CardHead(tr("Energy (draft)", "এনার্জি (খসড়া)"), Glyph.BATTERY, Palette.Energy, Motion.BREATHE, filled = false) {
+            CardHead(tr("Energy (draft)", "এনার্জি (খসড়া)"), Glyph.ENERGY, Palette.Energy) {
                 BigValue(now?.let { up(it).toString() } ?: "—", size = 24)
             }
             Spacer(Modifier.height(8.dp))

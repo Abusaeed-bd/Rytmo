@@ -125,14 +125,14 @@ fun InsightsScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: 
 }
 
 private fun habitGlyph(tag: String) = when (tag) {
-    "caffeine" -> Glyph.CUP
+    "caffeine" -> Glyph.WINDDOWN
     "heavy_meal" -> Glyph.FOOD
     "late_screen" -> Glyph.PHONE
     "stress" -> Glyph.FACE
-    "nap" -> Glyph.MOON
-    "exercise" -> Glyph.WALKER
+    "nap" -> Glyph.INBED
+    "exercise" -> Glyph.ACTIVITY
     "sick" -> Glyph.HEART
-    else -> Glyph.SPARK
+    else -> Glyph.COACH
 }
 
 @Composable
@@ -141,7 +141,7 @@ private fun Journal(notes: Notes, viewModel: HomeViewModel) {
     var back by rememberSaveable { mutableStateOf(0L) }
     val date = today.minusDays(back)
     TintCard {
-        CardHead(tr("Journal", "জার্নাল"), Glyph.SPARK, Palette.Brand, Motion.BREATHE) {
+        CardHead(tr("Journal", "জার্নাল"), Glyph.JOURNAL, Palette.Brand) {
             val filled = notes.journal.size
             Pill(tr("$filled days filled", "$filled দিন পূরণ"), Palette.Brand)
         }
@@ -180,7 +180,7 @@ private fun Habit(tag: String, on: Boolean, modifier: Modifier, onClick: () -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GlyphIcon(habitGlyph(tag), if (on) Palette.Brand else Palette.Muted, 20.dp)
+        ArtIcon(habitGlyph(tag), if (on) Palette.Brand else Palette.Muted, 24.dp, play = if (on) Play.LOOP else Play.STILL)
         Text(habitName(tag), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
     }
 }
@@ -188,7 +188,7 @@ private fun Habit(tag: String, on: Boolean, modifier: Modifier, onClick: () -> U
 @Composable
 private fun Effects(effects: List<Effect>, notes: Notes) {
     TintCard {
-        CardHead(tr("What goes with what", "কোনটার সাথে কী বদলায়"), Glyph.PULSE, Palette.Hrv, filled = false)
+        CardHead(tr("What goes with what", "কোনটার সাথে কী বদলায়"), Glyph.LINK, Palette.Hrv)
         if (effects.isEmpty()) {
             GrowBar(notes.journal.size / (Habits.MIN_DAYS * 2f), Palette.Brand)
             Muted(
@@ -255,7 +255,7 @@ private fun Trends(days: List<DaySummary>, profile: Profile) {
     val series = all[metric.coerceIn(0, all.lastIndex)]
 
     TintCard(series.color) {
-        CardHead(tr("Trends", "ধারা"), Glyph.BARS, series.color, filled = false)
+        CardHead(tr("Trends", "ধারা"), Glyph.TREND, series.color)
         FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             all.forEachIndexed { i, item ->
                 FilterChip(
@@ -312,7 +312,7 @@ private fun Water(notes: Notes, viewModel: HomeViewModel) {
         .animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "wave")
     val color = Palette.Oxygen
     TintCard(color) {
-        CardHead(tr("Water today", "আজকের পানি"), Glyph.DROP, color, Motion.BOB) {
+        CardHead(tr("Water today", "আজকের পানি"), Glyph.WATER, color) {
             BigValue("$water", "ml", color, 26)
         }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -387,7 +387,7 @@ private fun QuickLog(notes: Notes, viewModel: HomeViewModel) {
     val food = logs.filter { it.type == "food" && dateOf(it) == today }.sumOf { it.value }
 
     TintCard {
-        CardHead(tr("Log", "লিখে রাখুন"), Glyph.FOOD, Palette.Move, filled = false)
+        CardHead(tr("Log", "লিখে রাখুন"), Glyph.FOOD, Palette.Move)
         Line(tr("Food today", "আজকের খাবার"), energyText(food, prefs.energyUnit), tr("Only what you typed in", "শুধু যা লিখেছেন"))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -454,7 +454,7 @@ private fun CyclePanel(notes: Notes, viewModel: HomeViewModel) {
     val periods = notes.logs.filter { it.type == "period" }
     val estimate = Cycle.estimate(periods.map(::dateOf), today)
     TintCard(Palette.Heart) {
-        CardHead(tr("Cycle", "মাসিক চক্র"), Glyph.DROP, Palette.Heart, Motion.BOB)
+        CardHead(tr("Cycle", "মাসিক চক্র"), Glyph.CYCLE, Palette.Heart)
         if (estimate == null) {
             Muted(tr("Add the day your last period started.", "শেষ মাসিক যেদিন শুরু হয়েছিল সেটা যোগ করুন।"))
         } else {

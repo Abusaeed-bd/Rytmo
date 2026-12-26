@@ -107,7 +107,7 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
         Divide()
         SwitchRow(
             tr("Block screenshots and previews", "screenshot ও preview আটকান"), privacy.hideScreen, viewModel::setHideScreen,
-            icon = Glyph.EYE_OFF, tint = Palette.Energy,
+            icon = Glyph.EYEOFF, tint = Palette.Energy,
         )
         Divide()
         SettingRow(tr("Delete all app data", "অ্যাপের সব ডেটা মুছুন"), color = Palette.Bad, onClick = { deleting = true }, icon = Glyph.TRASH, tint = Palette.Bad)

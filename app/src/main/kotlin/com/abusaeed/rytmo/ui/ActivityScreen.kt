@@ -59,7 +59,7 @@ fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, ope
                     ),
                     130.dp,
                     tr("Steps and load today", "আজকের পদক্ষেপ ও লোড"),
-                ) { MovingIcon(Glyph.WALKER, Palette.Move, Motion.BOB, filled = false, period = 800) }
+                ) { IconChip(Glyph.STEPS, Palette.Move) }
                 Column(Modifier.weight(1f)) {
                     Text(steps?.let(::number) ?: "—", color = Palette.Move, fontFamily = NumberFont, fontWeight = FontWeight.Bold, fontSize = 32.sp, maxLines = 1)
                     Muted(tr("steps · goal ${number(goal.toLong())}", "পদক্ষেপ · লক্ষ্য ${number(goal.toLong())}"))
@@ -81,13 +81,13 @@ fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, ope
     Rise(1) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tile(
-                tr("Active calories", "অ্যাক্টিভ ক্যালরি"), Glyph.FLAME, Palette.MoveDeep, Motion.FLICKER,
+                tr("Active calories", "অ্যাক্টিভ ক্যালরি"), Glyph.CALORIES, Palette.MoveDeep,
                 if (kcal.isEmpty()) "—" else energyText(kcal.sumOf { it.value }, prefs.energyUnit),
                 kcal.firstOrNull()?.let { appName(it.source) } ?: tr("No data", "ডেটা নেই"),
                 Modifier.weight(1f),
             )
             Tile(
-                tr("Distance", "দূরত্ব"), Glyph.WALKER, Palette.Move, Motion.BOB,
+                tr("Distance", "দূরত্ব"), Glyph.DISTANCE, Palette.Move,
                 if (distance.isEmpty()) "—" else distanceText(distance.sumOf { it.value }, prefs.distanceUnit),
                 distance.firstOrNull()?.let { appName(it.source) } ?: tr("No data", "ডেটা নেই"),
                 Modifier.weight(1f),
@@ -101,7 +101,7 @@ fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, ope
 
     Rise(3) {
         TintCard {
-            CardHead(tr("Heart rate zones", "হার্ট রেট জোন"), Glyph.HEART, Palette.Move, Motion.BEAT, period = 900)
+            CardHead(tr("Heart rate zones", "হার্ট রেট জোন"), Glyph.ZONES, Palette.Move)
             if (max == null) {
                 Muted(tr("Heart rate zones depend on your age.", "হার্ট রেট জোন বয়সের ওপর নির্ভর করে।"))
                 Button(onClick = openProfile) { Text(tr("Add your date of birth", "জন্ম তারিখ দিন")) }
@@ -137,7 +137,7 @@ fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, ope
         val periods = Load.activePeriods(heart, max, rest)
         Rise(4) {
             TintCard {
-                CardHead(tr("Raised heart rate", "হার্ট রেট বেশি ছিল"), Glyph.BOLT, Palette.Heart, Motion.BREATHE)
+                CardHead(tr("Raised heart rate", "হার্ট রেট বেশি ছিল"), Glyph.HEART, Palette.Heart)
                 if (periods.isEmpty()) Muted(tr("No stretch of 10 minutes or more today.", "আজ ১০ মিনিট বা বেশি এমন সময় নেই।"))
                 periods.forEach {
                     Line(
@@ -153,7 +153,7 @@ fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, ope
 
     Rise(5) {
         TintCard {
-            CardHead(tr("Steps by hour", "ঘণ্টাভিত্তিক পদক্ষেপ"), Glyph.WALKER, Palette.Move, Motion.BOB, filled = false, period = 800)
+            CardHead(tr("Steps by hour", "ঘণ্টাভিত্তিক পদক্ষেপ"), Glyph.STEPS, Palette.Move)
             if (source == null) {
                 Muted(tr("No data", "ডেটা নেই"))
             } else {
@@ -183,9 +183,9 @@ fun ActivityScreen(state: HomeState, profile: Profile, band: BandController, ope
 }
 
 @Composable
-private fun Tile(title: String, glyph: String, color: Color, motion: Motion, value: String, sub: String, modifier: Modifier) {
+private fun Tile(title: String, art: Art, color: Color, value: String, sub: String, modifier: Modifier) {
     TintCard(color, modifier) {
-        CardHead(title, glyph, color, motion, filled = glyph == Glyph.FLAME, period = 800)
+        CardHead(title, art, color)
         Text(value, Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, maxLines = 1)
         Muted(sub)
     }
@@ -197,7 +197,7 @@ private fun Exercise(session: Sample, heart: List<Sample>) {
     val end = session.time.plusSeconds((session.value * 60).toLong())
     val during = heart.filter { !it.time.isBefore(session.time) && !it.time.isAfter(end) }.sortedBy { it.time }
     TintCard(Palette.Move) {
-        CardHead(tr("Exercise", "ব্যায়াম"), Glyph.WALKER, Palette.Move, Motion.BOB, filled = false, period = 800) {
+        CardHead(tr("Exercise", "ব্যায়াম"), Glyph.ACTIVITY, Palette.Move) {
             BigValue("${session.value.roundToInt()}", tr("min", "মিনিট"), Palette.Move, 26)
         }
         Muted("${clock(session.time)} · ${appName(session.source)}")

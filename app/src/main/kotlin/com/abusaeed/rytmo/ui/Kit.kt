@@ -62,24 +62,21 @@ fun TintCard(tint: Color? = null, modifier: Modifier = Modifier, content: @Compo
     )
 }
 
-/** An icon on a soft square of its own colour. */
+/** A moving icon on a soft square of its own colour. [tempo] is the time of one heartbeat. */
 @Composable
-fun IconChip(glyph: String, color: Color, motion: Motion = Motion.NONE, filled: Boolean = true, period: Int = 1600) {
-    MovingIcon(glyph, color, motion, filled, period)
+fun IconChip(art: Art, color: Color, moving: Boolean = true, tempo: Int? = null) {
+    Box(
+        Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.18f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        ArtIcon(art, color, 24.dp, play = if (moving) Play.LOOP else Play.STILL, tempo = tempo)
+    }
 }
 
 @Composable
-fun CardHead(
-    title: String,
-    glyph: String,
-    color: Color,
-    motion: Motion = Motion.NONE,
-    filled: Boolean = true,
-    period: Int = 1600,
-    trailing: @Composable () -> Unit = {},
-) {
+fun CardHead(title: String, art: Art, color: Color, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        IconChip(glyph, color, motion, filled, period)
+        IconChip(art, color)
         Text(title, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
         trailing()
     }
@@ -148,14 +145,14 @@ private val HEADER_DAY = DateTimeFormatter.ofPattern("EEE · d MMM", Locale.ENGL
 /** The top of every tab except Today: what it is about, the date and the person. */
 @Composable
 fun ScreenHeader(tab: Tab, name: String, onProfile: () -> Unit) {
-    val (glyph, color, motion) = when (tab) {
-        Tab.SLEEP -> Triple(Glyph.MOON, Palette.Sleep, Motion.SWAY)
-        Tab.BODY -> Triple(Glyph.PULSE, Palette.Heart, Motion.BREATHE)
-        Tab.ACTIVITY -> Triple(Glyph.BOLT, Palette.Move, Motion.BREATHE)
-        else -> Triple(Glyph.BARS, Palette.Brand, Motion.NONE)
+    val (art, color) = when (tab) {
+        Tab.SLEEP -> Glyph.SLEEP to Palette.Sleep
+        Tab.BODY -> Glyph.BODY to Palette.Heart
+        Tab.ACTIVITY -> Glyph.ACTIVITY to Palette.Move
+        else -> Glyph.INSIGHTS to Palette.Brand
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconChip(glyph, color, motion, filled = tab == Tab.SLEEP || tab == Tab.ACTIVITY, period = 3000)
+        IconChip(art, color)
         Column(Modifier.weight(1f)) {
             Text(
                 HEADER_DAY.format(LocalDate.now()).uppercase(Locale.ENGLISH),

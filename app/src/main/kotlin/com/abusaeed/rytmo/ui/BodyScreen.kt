@@ -23,7 +23,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-private class Row3(val name: String, val glyph: String, val color: Color, val unit: String, val minSpread: Double, val pick: (DaySummary) -> Double?)
+private class Row3(val name: String, val glyph: Art, val color: Color, val unit: String, val minSpread: Double, val pick: (DaySummary) -> Double?)
 
 @Composable
 fun BodyScreen(state: HomeState, profile: Profile) {
@@ -34,16 +34,16 @@ fun BodyScreen(state: HomeState, profile: Profile) {
     fun readings(type: DataType) = Sources.preferred(state.today?.readings?.get(type).orEmpty()).sortedBy { it.time }
 
     val vitals = listOf(
-        Row3("HRV", Glyph.PULSE, Palette.Hrv, "ms", 3.0) { it.hrvMs },
+        Row3("HRV", Glyph.HRV, Palette.Hrv, "ms", 3.0) { it.hrvMs },
         Row3(tr("Sleeping heart rate", "ঘুমের হার্ট রেট"), Glyph.HEART, Palette.Heart, "bpm", 2.0) { it.sleepHr },
-        Row3("SpO₂", Glyph.DROP, Palette.Oxygen, "%", 0.7) { it.spo2 },
+        Row3("SpO₂", Glyph.SPO2, Palette.Oxygen, "%", 0.7) { it.spo2 },
     ).map { it to HealthMonitor.check(date, state.days, it.minSpread, it.pick) }
     val judged = vitals.filter { it.second.value != null && it.second.range != null }
     val inRange = judged.count { it.second.status == VitalStatus.IN_RANGE }
 
     Rise(0) {
         TintCard(Palette.Heart) {
-            CardHead(tr("Health monitor", "হেলথ মনিটর"), Glyph.HEART, Palette.Heart, Motion.BEAT, period = 1200) {
+            CardHead(tr("Health monitor", "হেলথ মনিটর"), Glyph.HEART, Palette.Heart) {
                 if (judged.isNotEmpty()) {
                     Pill(
                         tr("$inRange of ${judged.size} in range", "${judged.size}টার মধ্যে $inRange টা ঠিক"),
@@ -55,7 +55,7 @@ fun BodyScreen(state: HomeState, profile: Profile) {
                 val (status, statusColor) = vitalWord(vital)
                 Column(Modifier.padding(top = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        IconChip(row.glyph, row.color, filled = row.glyph != Glyph.PULSE)
+                        IconChip(row.glyph, row.color)
                         Column(Modifier.weight(1f)) {
                             Text(row.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             Text(status, color = statusColor, fontSize = 12.sp)
@@ -82,7 +82,7 @@ fun BodyScreen(state: HomeState, profile: Profile) {
     val heart = readings(DataType.HEART_RATE)
     Rise(1) {
         TintCard {
-            CardHead(tr("Heart rate today", "আজকের হার্ট রেট"), Glyph.HEART, Palette.Heart, Motion.BEAT, period = 1000) {
+            CardHead(tr("Heart rate today", "আজকের হার্ট রেট"), Glyph.HEART, Palette.Heart) {
                 heart.lastOrNull()?.let { BigValue("${it.value.roundToInt()}", "bpm", Palette.Heart, 26) }
             }
             if (heart.isEmpty()) {
@@ -104,7 +104,7 @@ fun BodyScreen(state: HomeState, profile: Profile) {
         .mapNotNull { it.hrvMs }.takeIf { it.size >= HealthMonitor.MIN_NIGHTS }?.average()
     Rise(2) {
         TintCard {
-            CardHead(tr("HRV today", "আজকের HRV"), Glyph.PULSE, Palette.Hrv, Motion.BREATHE, filled = false) {
+            CardHead(tr("HRV today", "আজকের HRV"), Glyph.HRV, Palette.Hrv) {
                 hrv.lastOrNull()?.let { BigValue("${it.value.roundToInt()}", "ms", Palette.Hrv, 26) }
             }
             if (hrv.isEmpty()) {
@@ -119,7 +119,7 @@ fun BodyScreen(state: HomeState, profile: Profile) {
     val spo2 = readings(DataType.SPO2)
     Rise(3) {
         TintCard {
-            CardHead(tr("Blood oxygen today", "আজকের অক্সিজেন"), Glyph.DROP, Palette.Oxygen, Motion.BOB) {
+            CardHead(tr("Blood oxygen today", "আজকের অক্সিজেন"), Glyph.SPO2, Palette.Oxygen) {
                 if (spo2.isNotEmpty()) {
                     BigValue("${spo2.minOf { it.value }.roundToInt()}–${spo2.maxOf { it.value }.roundToInt()}", "%", Palette.Oxygen, 24)
                 }
@@ -132,7 +132,7 @@ fun BodyScreen(state: HomeState, profile: Profile) {
     val stress = state.today?.stress.orEmpty().sortedBy { it.time }
     Rise(4) {
         TintCard {
-            CardHead(tr("Stress today", "আজকের stress"), Glyph.PULSE, Palette.Energy, Motion.BREATHE) {
+            CardHead(tr("Stress today", "আজকের stress"), Glyph.STRESS, Palette.Energy) {
                 stress.lastOrNull()?.let { BigValue("${it.value.roundToInt()}", "", Palette.Energy, 26) }
             }
             if (stress.isEmpty()) {

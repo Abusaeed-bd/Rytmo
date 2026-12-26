@@ -100,7 +100,7 @@ fun CompareCard(days: List<DaySummary>, profile: Profile) {
         Compare.windows(LocalDate.now(), days, length, profile.sleepNeedMin)
     }
     TintCard {
-        CardHead(tr("Compare", "তুলনা"), Glyph.BARS, Palette.Brand, filled = false)
+        CardHead(tr("Compare", "তুলনা"), Glyph.COMPARE, Palette.Brand)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = length == 30, onClick = { length = 30 }, label = { Text(tr("Month", "মাস")) })
             FilterChip(selected = length == 90, onClick = { length = 90 }, label = { Text(tr("3 months", "৩ মাস")) })
@@ -140,7 +140,7 @@ fun ForecastCard(days: List<DaySummary>, profile: Profile) {
         Forecasting.tomorrow(LocalDate.now(), days, need, listOf(need - 120, need - 60, need))
     }
     TintCard {
-        CardHead(tr("Tomorrow, if you sleep…", "আগামীকাল, যদি ঘুমান…"), Glyph.SPARK, Palette.Energy)
+        CardHead(tr("Tomorrow, if you sleep…", "আগামীকাল, যদি ঘুমান…"), Glyph.TODAY, Palette.Energy)
         if (outlook == null) {
             Muted(
                 tr(
@@ -177,7 +177,7 @@ fun BodyModelCard(days: List<DaySummary>, profile: Profile) {
     val usual = remember(days, need) { BodyModel.usual(LocalDate.now(), days, need) }
     val patterns = remember(days, need) { BodyModel.patterns(LocalDate.now(), days, need, ZoneId.systemDefault()) }
     TintCard {
-        CardHead(tr("Your usual", "আপনার স্বাভাবিক"), Glyph.PULSE, Palette.Hrv, filled = false)
+        CardHead(tr("Your usual", "আপনার স্বাভাবিক"), Glyph.USUAL, Palette.Hrv)
         if (usual.isEmpty()) {
             Muted(tr("Needs ${BodyModel.MIN_DAYS} days of data in the last 28.", "শেষ ২৮ দিনের মধ্যে ${BodyModel.MIN_DAYS} দিনের ডেটা লাগবে।"))
         }
@@ -211,7 +211,7 @@ fun BodyModelCard(days: List<DaySummary>, profile: Profile) {
 fun BodyClockCard(days: List<DaySummary>) {
     val clockOf = remember(days) { BodyClock.of(LocalDate.now(), days, ZoneId.systemDefault()) }
     TintCard {
-        CardHead(tr("Your body clock", "আপনার শরীরের ঘড়ি"), Glyph.MOON, Palette.Sleep)
+        CardHead(tr("Your body clock", "আপনার শরীরের ঘড়ি"), Glyph.CLOCK, Palette.Sleep)
         if (clockOf == null) {
             Muted(tr("Needs ${BodyClock.MIN_NIGHTS} nights with sleep times.", "ঘুমের সময়সহ ${BodyClock.MIN_NIGHTS} রাত লাগবে।"))
         } else {
@@ -258,7 +258,7 @@ fun StressMapCard(state: HomeState, viewModel: HomeViewModel) {
         value = viewModel.stressSince(first)
     }
     TintCard {
-        CardHead(tr("Stress map", "Stress ম্যাপ"), Glyph.PULSE, Palette.Energy, filled = false)
+        CardHead(tr("Stress map", "Stress ম্যাপ"), Glyph.STRESS, Palette.Energy)
         val list = samples ?: return@TintCard
         if (list.isEmpty()) {
             Muted(
@@ -324,7 +324,7 @@ fun ExperimentCard(days: List<DaySummary>, notes: Notes, viewModel: HomeViewMode
     var idea by rememberSaveable { mutableStateOf(0) }
     var length by rememberSaveable { mutableStateOf(7) }
     TintCard(Palette.Brand) {
-        CardHead(tr("Try something", "নিজে পরীক্ষা করুন"), Glyph.SPARK, Palette.Brand, Motion.BREATHE)
+        CardHead(tr("Try something", "নিজে পরীক্ষা করুন"), Glyph.EXPERIMENT, Palette.Brand)
         val current = plan
         if (current == null) {
             Muted(

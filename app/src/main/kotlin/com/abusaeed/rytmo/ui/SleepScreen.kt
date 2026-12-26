@@ -92,7 +92,7 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
 
         Rise(3) {
             TintCard {
-                CardHead(tr("What made the score", "স্কোরের অংশ"), Glyph.SPARK, Palette.Sleep, Motion.BREATHE)
+                CardHead(tr("What made the score", "স্কোরের অংশ"), Glyph.SCORE, Palette.Sleep)
                 ScorePart(tr("Hours against need", "দরকারের তুলনায় সময়"), score.duration, Palette.Sleep)
                 score.restorative?.let { ScorePart("Deep + REM", it, Palette.Rem) }
                 ScorePart(tr("Unbroken sleep", "না ভাঙা ঘুম"), score.continuity, Palette.Oxygen)
@@ -127,7 +127,7 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
         if (from != null && to != null) {
             Rise(4) {
                 TintCard {
-                    CardHead(tr("While you slept", "ঘুমের সময়"), Glyph.HEART, Palette.Heart, Motion.BEAT, period = 1000)
+                    CardHead(tr("While you slept", "ঘুমের সময়"), Glyph.HEART, Palette.Heart)
                     fun during(samples: List<Sample>) = Sources.preferred(samples)
                         .filter { !it.time.isBefore(from) && !it.time.isAfter(to) }
                         .map { it.time to it.value }
@@ -182,7 +182,7 @@ private fun MoonCircle(asleep: Int, need: Int) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            GlyphIcon(Glyph.MOON, Palette.Brand, 76.dp, filled = true)
+            ArtIcon(Glyph.SLEEP, Palette.Brand, 76.dp)
             Text(hm(asleep), Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontSize = 42.sp, maxLines = 1)
             Text(tr("of ${hm(need)} needed", "দরকার ${hm(need)}"), color = Palette.Muted, fontSize = 12.sp)
         }
@@ -231,11 +231,11 @@ private fun Tonight(profile: Profile, plan: SleepPlan, saveProfile: (Profile) ->
     val context = LocalContext.current
     val bed = profile.wakeAt - plan.total
     TintCard(Palette.Sleep) {
-        CardHead(tr("Tonight", "আজ রাতে"), Glyph.CLOCK, Palette.Sleep, filled = false)
+        CardHead(tr("Tonight", "আজ রাতে"), Glyph.CLOCK, Palette.Sleep)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-            Step(Glyph.CUP, Palette.Warn, clock(bed - 45), tr("Wind down", "প্রস্তুতি"), Modifier.weight(1f))
-            Step(Glyph.MOON, Palette.Sleep, clock(bed), tr("In bed", "বিছানায়"), Modifier.weight(1f))
-            Step(Glyph.CLOCK, Palette.Brand, clock(profile.wakeAt), tr("Wake up ✎", "উঠবেন ✎"), Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable {
+            Step(Glyph.WINDDOWN, Palette.Warn, clock(bed - 45), tr("Wind down", "প্রস্তুতি"), Modifier.weight(1f))
+            Step(Glyph.INBED, Palette.Sleep, clock(bed), tr("In bed", "বিছানায়"), Modifier.weight(1f))
+            Step(Glyph.WAKE, Palette.Brand, clock(profile.wakeAt), tr("Wake up ✎", "উঠবেন ✎"), Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable {
                 TimePickerDialog(
                     context,
                     { _, hour, minute -> saveProfile(profile.copy(wakeAt = hour * 60 + minute)) },
@@ -252,10 +252,10 @@ private fun Tonight(profile: Profile, plan: SleepPlan, saveProfile: (Profile) ->
 }
 
 @Composable
-private fun Step(glyph: String, color: Color, time: String, label: String, modifier: Modifier) {
+private fun Step(art: Art, color: Color, time: String, label: String, modifier: Modifier) {
     Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            GlyphIcon(glyph, color, 20.dp)
+            ArtIcon(art, color, 26.dp)
         }
         Text(time, Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
         Text(label, color = Palette.Muted, fontSize = 11.sp, textAlign = TextAlign.Center)

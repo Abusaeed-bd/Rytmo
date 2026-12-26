@@ -87,117 +87,6 @@ fun Greeting(name: String, onProfile: () -> Unit) {
     }
 }
 
-/** Outlines drawn on a 24 by 24 grid. */
-object Glyph {
-    const val HOME = "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"
-    const val MOON = "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"
-    const val PULSE = "M3 12h4l3-7 4 14 3-7h4"
-    const val BOLT = "M13 2L4 14h7l-1 8 9-12h-7z"
-    const val BARS = "M4 20V11M10 20V4M16 20v-7M22 20H2"
-    const val FLAME = "M13 2c1 4 6 6 6 12a7 7 0 0 1-14 0c0-3 2-5 3-6 0 2 1 3 2 3 2-2 0-5 3-9z"
-    const val BATTERY = "M5 7h11a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3zM22 11v2"
-    const val WALKER = "M11 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 8l-2 6 3 3v5M11 14l-3 7M12 9l-4 2v3M13 9l3 3h3"
-    const val HEART = "M12 21S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 15 12 21 12 21z"
-    const val DROP = "M12 2.5S5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-7-12.5-7-12.5z"
-    const val CLOCK = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 7v5l3 2"
-    const val CUP = "M5 8h12v7a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"
-    const val FOOD = "M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1-3 4-3 8h3v10"
-    const val PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2"
-    const val LOCK = "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"
-    const val FACE = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM8.5 16c2-2.5 5-2.5 7 0M9 9.5h.01M15 9.5h.01"
-    const val RULER = "M4 16L16 4l4 4L8 20zM8 12l2 2M11 9l2 2M14 6l2 2"
-    const val WEIGHT = "M5 9h14l2 11H3zM9 9a3 3 0 1 1 6 0"
-    const val ROUTE = "M6 15a2 2 0 1 0 0 4a2 2 0 0 0 0-4zM18 5a2 2 0 1 0 0 4a2 2 0 0 0 0-4zM8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"
-    const val CONTRAST = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 3v18M12 8h4.5M12 12h7M12 16h4.5"
-    const val GLOBE = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"
-    const val CALENDAR = "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4"
-    const val BAND = "M9 7h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9 7l1-4h4l1 4M9 17l1 4h4l1-4"
-    const val SHIELD = "M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"
-    const val SEARCH = "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM20 20l-4-4"
-    const val SYNC = "M20 11a8 8 0 0 0-14-4M6 3v4h4M4 13a8 8 0 0 0 14 4M18 21v-4h-4"
-    const val SUN = "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"
-    const val CLOUD = "M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.5z"
-    const val SAVE = "M12 4v11M7 11l5 5 5-5M5 20h14"
-    const val RESTORE = "M12 15V4M7 9l5-5 5 5M5 20h14"
-    const val EYE_OFF = "M3 3l18 18M10 6c5-.5 9 2.5 11 6c-.6 1.2-1.6 2.5-3 3.5M6.5 7.5C5 8.7 3.7 10.2 3 12c2 4.5 7.5 7 12 5.500"
-    const val TRASH = "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"
-    const val PEN = "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"
-    const val BELL = "M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"
-    const val SPARK = "M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 15l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"
-}
-
-@Composable
-fun GlyphIcon(data: String, color: Color, size: Dp, modifier: Modifier = Modifier, filled: Boolean = false) {
-    val path = remember(data) { PathParser().parsePathString(data).toPath() }
-    Canvas(modifier.size(size)) {
-        val factor = this.size.width / 24f
-        scale(factor, factor, Offset.Zero) {
-            drawPath(path, color, style = if (filled) Fill else Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
-}
-
-/** How an icon moves. */
-enum class Motion { NONE, SWAY, FLICKER, BOB, BEAT, BREATHE }
-
-@Composable
-fun MovingIcon(data: String, color: Color, motion: Motion, filled: Boolean = true, period: Int = 1600) {
-    val transition = rememberInfiniteTransition(label = "icon")
-    val step by transition.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(
-            keyframes {
-                durationMillis = period
-                if (motion == Motion.BEAT) {
-                    // Two quick thumps, then rest.
-                    0f at 0
-                    1f at period * 15 / 100
-                    0f at period * 30 / 100
-                    0.5f at period * 45 / 100
-                    0f at period * 60 / 100
-                    0f at period
-                } else {
-                    0f at 0 using FastOutSlowInEasing
-                    1f at period / 2 using FastOutSlowInEasing
-                    0f at period
-                }
-            },
-        ),
-        label = "step",
-    )
-    Box(
-        Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.18f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        GlyphIcon(
-            data, color, 20.dp,
-            Modifier.graphicsLayer {
-                when (motion) {
-                    Motion.NONE -> Unit
-                    Motion.SWAY -> rotationZ = -12f + 24f * step
-                    Motion.FLICKER -> {
-                        transformOrigin = TransformOrigin(0.5f, 0.9f)
-                        scaleX = 1f + 0.12f * step
-                        scaleY = scaleX
-                        rotationZ = -5f + 10f * step
-                    }
-                    Motion.BOB -> translationY = (-2f + 5f * step) * density
-                    Motion.BEAT -> {
-                        scaleX = 1f + 0.28f * step
-                        scaleY = scaleX
-                    }
-                    Motion.BREATHE -> {
-                        alpha = 0.55f + 0.45f * step
-                        scaleX = 1f + 0.08f * step
-                        scaleY = scaleX
-                    }
-                }
-            },
-            filled = filled,
-        )
-    }
-}
-
 /** A heartbeat line with a gap that keeps travelling along it. */
 @Composable
 fun PulseLine(color: Color, modifier: Modifier, period: Int = 2400) {
@@ -281,11 +170,11 @@ fun MetricCard(
 }
 
 private fun Tab.glyph() = when (this) {
-    Tab.TODAY -> Glyph.HOME
-    Tab.SLEEP -> Glyph.MOON
-    Tab.BODY -> Glyph.PULSE
-    Tab.ACTIVITY -> Glyph.BOLT
-    Tab.INSIGHTS -> Glyph.BARS
+    Tab.TODAY -> Glyph.TODAY
+    Tab.SLEEP -> Glyph.SLEEP
+    Tab.BODY -> Glyph.BODY
+    Tab.ACTIVITY -> Glyph.ACTIVITY
+    Tab.INSIGHTS -> Glyph.INSIGHTS
 }
 
 /** The bar floats above the page; the chosen tab sits on a soft pill. */
@@ -308,7 +197,7 @@ fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Box(Modifier.size(44.dp, 30.dp).clip(CircleShape).background(pill), contentAlignment = Alignment.Center) {
-                        GlyphIcon(tab.glyph(), content, 22.dp)
+                        ArtIcon(tab.glyph(), content, 26.dp, play = if (on) Play.LOOP else Play.STILL)
                     }
                     Text(
                         tr(tab.en, tab.bn), color = content, fontSize = 10.5.sp,
