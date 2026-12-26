@@ -64,7 +64,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun kindName(kind: String): String = when (TripKind.entries.firstOrNull { it.name == kind }) {
+fun tripName(kind: String): String = when (TripKind.entries.firstOrNull { it.name == kind }) {
     TripKind.WALK -> tr("Walk", "হাঁটা")
     TripKind.RUN -> tr("Run", "দৌড়")
     TripKind.CYCLE -> tr("Cycling", "সাইকেল")
@@ -111,7 +111,7 @@ private fun rememberStart(): () -> Unit {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     CHOICES.forEach { kind ->
                         Text(
-                            kindName(kind.name),
+                            tripName(kind.name),
                             Modifier.fillMaxWidth().clickable {
                                 choosing = false
                                 wanted = kind
@@ -175,7 +175,7 @@ private fun Recording() {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
-                tr("Recording: ${kindName(trip.kind.name)}", "রেকর্ড হচ্ছে: ${kindName(trip.kind.name)}"),
+                tr("Recording: ${tripName(trip.kind.name)}", "রেকর্ড হচ্ছে: ${tripName(trip.kind.name)}"),
                 color = Palette.Move, fontSize = 15.sp, fontWeight = FontWeight.Bold,
             )
             Muted("${distanceText(trip.metres, unit)} · ${tr("since", "শুরু")} ${clock(Instant.ofEpochMilli(trip.start))}")
@@ -192,7 +192,7 @@ private fun TripRow(trip: TripEntity, open: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(kindName(trip.kind), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(tripName(trip.kind), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Muted("${dayName(dayOf(trip.startTime))} · ${clock(Instant.ofEpochMilli(trip.startTime))}")
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -382,7 +382,7 @@ private fun TripDetail(viewModel: HomeViewModel, trip: TripEntity, gone: () -> U
     val weight = notes.logs.filter { it.type == "weight" }.maxByOrNull { it.time }?.value
 
     Title(
-        kindName(trip.kind),
+        tripName(trip.kind),
         "${dayName(dayOf(trip.startTime))} · ${clock(Instant.ofEpochMilli(trip.startTime))} – ${clock(Instant.ofEpochMilli(trip.endTime))}",
     )
     TintCard(Palette.Move) {
@@ -423,7 +423,7 @@ private fun TripDetail(viewModel: HomeViewModel, trip: TripEntity, gone: () -> U
     Section(tr("Correct it", "ঠিক করুন")) {
         ChoiceRow(
             tr("What it was", "এটা কী ছিল"),
-            (CHOICES + TripKind.VEHICLE).map { it.name to kindName(it.name) },
+            (CHOICES + TripKind.VEHICLE).map { it.name to tripName(it.name) },
             trip.kind,
         ) { viewModel.renameTrip(trip.id, it) }
         Divide()
