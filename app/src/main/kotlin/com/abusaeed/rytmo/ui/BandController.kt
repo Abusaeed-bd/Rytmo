@@ -9,6 +9,7 @@ import com.abusaeed.rytmo.data.BandReader
 import com.abusaeed.rytmo.data.FoundDevice
 import com.abusaeed.rytmo.data.LinkStep
 import com.abusaeed.rytmo.data.Settings
+import com.abusaeed.rytmo.domain.BandMinute
 import com.abusaeed.rytmo.domain.BandReply
 import com.abusaeed.rytmo.domain.Biokoop
 import com.abusaeed.rytmo.domain.DayRaw
@@ -38,6 +39,8 @@ data class BandState(
     val battery: Int? = null,
     val live: BandReply.Live? = null,
     val found: DayRaw = DayRaw(),
+    /** Every minute the band gave in this read, for showing its step count. */
+    val minutes: List<BandMinute> = emptyList(),
     /** True if part of a day's answer could not be understood. */
     val partial: Boolean = false,
     /** How the reading went, for the test report. No measured values. */
@@ -78,7 +81,13 @@ class BandController(
             "${time.format(reply.minutes.first().time)}..${time.format(reply.minutes.last().time)}"
         val line = "minutes records=${reply.minutes.size} $span complete=${reply.complete}" +
             (reply.stopped?.let { " stopped: $it" } ?: "")
-        mutable.update { it.copy(notes = it.notes + line, partial = it.partial || !reply.complete) }
+        mutable.update {
+            it.copy(
+                notes = it.notes + line,
+                partial = it.partial || !reply.complete,
+                minutes = (it.minutes + reply.minutes).distinctBy { minute -> minute.time },
+            )
+        }
     }
 
     /** Looks again at the permission, Bluetooth and the known devices. */
@@ -117,7 +126,7 @@ class BandController(
         val address = settings.bandAddress
         if (address.isEmpty() || job?.isActive == true || !link.bluetoothOn()) return
         job = scope.launch {
-            mutable.update { it.copy(reading = true, answered = emptyMap(), found = DayRaw(), partial = false, notes = emptyList()) }
+            mutable.update { it.copy(reading = true, answered = emptyMap(), found = DayRaw(), minutes = emptyList(), partial = false, notes = emptyList()) }
             try {
                 BandReader.busy.withLock {
                     if (link.step != LinkStep.READY && !link.connect(address)) return@launch

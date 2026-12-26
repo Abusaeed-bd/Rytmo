@@ -67,6 +67,15 @@ class BiokoopTest {
     }
 
     @Test
+    fun stepsAndMetresOfAMinute() {
+        val collector = Biokoop.Collector()
+        // Numbers 1 (steps, one byte) and 3 (metres, two bytes).
+        collector.add(bytes("01c6aa01 00 00 00 $time 0008 05 17 000f"))
+        val reply = collector.add(bytes("01c6aa01 fd 00")) as BandReply.Minutes
+        assertEquals(listOf(BandMinute(at(8), null, null, null, 23, 15)), reply.minutes)
+    }
+
+    @Test
     fun anUnknownValueStopsReading() {
         val collector = Biokoop.Collector()
         // Number 14 has no known width.

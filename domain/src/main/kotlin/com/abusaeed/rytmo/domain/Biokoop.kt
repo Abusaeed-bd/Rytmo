@@ -4,7 +4,15 @@ import java.io.ByteArrayOutputStream
 import java.time.Instant
 
 /** What the band measured in one minute. Anything it did not measure stays null. */
-data class BandMinute(val time: Instant, val heartRate: Int?, val hrv: Int?, val spo2: Int?)
+data class BandMinute(
+    val time: Instant,
+    val heartRate: Int?,
+    val hrv: Int?,
+    val spo2: Int?,
+    /** Steps and metres in that minute. Not yet checked against Kstyle OS, so they are only shown, not kept. */
+    val steps: Int? = null,
+    val metres: Int? = null,
+)
 
 /** One whole answer from the band. */
 sealed interface BandReply {
@@ -193,6 +201,8 @@ object Biokoop {
         }
     }
 
+    private const val STEPS = 1
+    private const val METRES = 3
     private const val HEART_OTHER = 4
     private const val SPO2 = 9
     private const val HEART = 12
@@ -259,6 +269,8 @@ object Biokoop {
                 values[HEART]?.takeIf { it in 25..250 },
                 values[HRV]?.takeIf { it in 1..300 },
                 values[SPO2]?.takeIf { it in 50..100 },
+                values[STEPS]?.takeIf { it in 1..250 },
+                values[METRES]?.takeIf { it in 1..1000 },
             )
         }
         val complete = at == data.size

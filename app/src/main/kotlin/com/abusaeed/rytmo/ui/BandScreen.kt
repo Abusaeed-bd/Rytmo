@@ -185,6 +185,30 @@ fun BandScreen(band: BandController, onBack: () -> Unit) {
         }
     }
 
+    // The band's own step count, to be held against Kstyle OS before the app relies on it.
+    val today = LocalDate.now()
+    val hours = state.minutes
+        .filter { it.time.atZone(ZoneId.systemDefault()).toLocalDate() == today }
+        .groupBy { it.time.atZone(ZoneId.systemDefault()).hour }
+        .mapValues { (_, list) -> list.sumOf { it.steps ?: 0 } to list.sumOf { it.metres ?: 0 } }
+        .filterValues { it.first > 0 }
+        .toSortedMap()
+    if (hours.isNotEmpty()) {
+        Section(tr("Steps from the band (being checked)", "ব্যান্ডের পদক্ষেপ (যাচাই চলছে)")) {
+            hours.forEach { (hour, sum) ->
+                SettingRow(hourSpan(hour), value = tr("${sum.first} steps · ${sum.second} m", "${sum.first} পদক্ষেপ · ${sum.second} মি"))
+                Divide()
+            }
+            SettingRow(
+                tr("Please compare with Kstyle OS", "Kstyle OS-এর সাথে মিলিয়ে দেখুন"),
+                sub = tr(
+                    "Only the minutes read just now are counted. These numbers are not added to your totals yet.",
+                    "শুধু এইবার পড়া মিনিটগুলো গোনা হয়েছে। সংখ্যাগুলো এখনো মোট হিসাবে যোগ হয় না।",
+                ),
+            )
+        }
+    }
+
     if (state.address.isNotEmpty()) {
         Section(tr("Options", "অপশন")) {
             SwitchRow(
