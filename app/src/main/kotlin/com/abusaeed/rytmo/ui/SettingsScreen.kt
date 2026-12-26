@@ -1,5 +1,16 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.abusaeed.rytmo.data.Accent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -118,6 +129,11 @@ fun SettingsScreen(
                 onAppearanceChanged()
             }
             Divide()
+            ColourRow(prefs.accent) {
+                viewModel.savePrefs(prefs.copy(accent = it))
+                onAppearanceChanged()
+            }
+            Divide()
             val bangla = LocalConfiguration.current.locales[0].language == "bn"
             SegmentRow(tr("Language", "ভাষা"), Glyph.GLOBE, Palette.Oxygen, listOf(false to "English", true to "বাংলা"), bangla) { onToggleLanguage() }
             Divide()
@@ -178,4 +194,36 @@ fun SettingsScreen(
 
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     Muted("Abeat Insight $version", Modifier.fillMaxWidth().wrapContentWidth())
+}
+
+/** One round swatch for each colour the app can wear; the chosen one has a ring. */
+@Composable
+private fun ColourRow(selected: Accent, choose: (Accent) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Badge(Glyph.DROP, Palette.Brand)
+            Text(tr("Colour", "রং"), Modifier.weight(1f), fontSize = 15.sp)
+            val name = selected.label()
+            Text(tr(name.first, name.second), color = Palette.Muted, fontSize = 13.sp)
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Accent.entries.forEach { accent ->
+                val tones = lookOf(accent).night
+                val name = accent.label()
+                val spoken = tr(name.first, name.second)
+                val on = accent == selected
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .border(2.dp, if (on) Palette.Ink else Color.Transparent, CircleShape)
+                        .padding(5.dp)
+                        .clip(CircleShape)
+                        // The backdrop's colour with the accent's own lying across it.
+                        .background(Brush.linearGradient(listOf(Color(tones.brand), Color(tones.brand), Color(tones.top), Color(tones.top))))
+                        .selectable(selected = on, role = Role.RadioButton) { if (!on) choose(accent) }
+                        .semantics { contentDescription = spoken },
+                )
+            }
+        }
+    }
 }

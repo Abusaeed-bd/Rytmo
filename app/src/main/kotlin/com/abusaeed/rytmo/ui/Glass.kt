@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.abusaeed.rytmo.data.Leafing
 import kotlin.math.roundToInt
 
 /** The corner of every card. */
@@ -35,18 +36,20 @@ val CardShape = RoundedCornerShape(26.dp)
  * about one thing or is switched on.
  */
 fun Modifier.glass(shape: Shape = CardShape, tint: Color? = null, strong: Boolean = false): Modifier {
+    val tones = if (Palette.dark) Palette.look.night else Palette.look.day
     val wash = if (Palette.dark) {
-        val light = Color(0xFFE2F2D6)
+        val light = Color(tones.glass)
         val lift = if (strong) 0.05f else 0f
         listOf(light.copy(alpha = 0.14f + lift), light.copy(alpha = 0.05f + lift), light.copy(alpha = 0.08f + lift))
     } else {
         listOf(Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.66f), Color.White.copy(alpha = 0.78f))
     }
     val edge = if (Palette.dark) {
-        val light = Color(0xFFE6F6D8)
+        val light = Color(tones.edge)
         listOf(light.copy(alpha = 0.34f), light.copy(alpha = 0.09f), light.copy(alpha = 0.20f))
     } else {
-        listOf(Color.White, Color(0x1F13291F), Color(0x2913291F))
+        val shade = Color(tones.edge)
+        listOf(Color.White, shade.copy(alpha = 0.12f), shade.copy(alpha = 0.16f))
     }
     var glass = clip(shape).background(Brush.linearGradient(wash))
     if (tint != null) glass = glass.background(Brush.linearGradient(listOf(tint.copy(alpha = 0.12f), tint.copy(alpha = 0.02f))))
@@ -65,70 +68,124 @@ private val LEAVES = listOf(
 )
 
 /**
- * The page behind everything: a green fall of light and a few out of focus leaves. The leaves are
- * painted once, small, and stretched; that softens them further and costs nothing while scrolling.
+ * The page behind everything: a fall of light in the accent colour and, out of focus, leaves, waves
+ * or rounds of light. They are painted once, small, and stretched; that softens them further and
+ * costs nothing while scrolling.
  */
 @Composable
 fun Backdrop(modifier: Modifier = Modifier) {
     val dark = Palette.dark
+    val accent = Palette.accent
+    val look = Palette.look
+    val tones = if (dark) look.night else look.day
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val width = with(density) { maxWidth.toPx() }.roundToInt()
         val height = with(density) { maxHeight.toPx() }.roundToInt()
-        val leaves = remember(width, height, dark) { paintLeaves(width / SCALE, height / SCALE, dark) }
+        val art = remember(width, height, dark, accent) { paintArt(width / SCALE, height / SCALE, look.backdrop, tones, dark) }
         Canvas(Modifier.fillMaxSize()) {
-            drawRect(
-                Brush.verticalGradient(
-                    if (dark) listOf(Color(0xFF25473A), Color(0xFF173227), Color(0xFF0C1F18))
-                    else listOf(Color(0xFFF7FAF3), Color(0xFFECF3E6), Color(0xFFE2ECDB)),
-                ),
-            )
+            drawRect(Brush.verticalGradient(listOf(Color(tones.top), Color(tones.mid), Color(tones.bottom))))
             drawRect(
                 Brush.radialGradient(
-                    listOf((if (dark) Color(0xFF80A670) else Color(0xFFC4DDAE)).copy(alpha = 0.45f), Color.Transparent),
+                    listOf(Color(tones.glow).copy(alpha = 0.45f), Color.Transparent),
                     center = Offset(size.width * 0.95f, size.height * 0.03f),
                     radius = size.width * 0.95f,
                 ),
             )
-            if (leaves != null) drawImage(leaves, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
+            if (art != null) drawImage(art, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
         }
     }
 }
 
 private const val SCALE = 5
 
-private fun paintLeaves(width: Int, height: Int, dark: Boolean) =
+private fun paintArt(width: Int, height: Int, kind: Leafing, tones: Tones, dark: Boolean) =
     if (width <= 0 || height <= 0) null else {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val from = if (dark) 0xFF6B9A61.toInt() else 0xFFA9C98F.toInt()
-        val to = if (dark) 0xFF173626.toInt() else 0xFFD6E6C8.toInt()
-        LEAVES.forEach { leaf ->
-            val length = leaf.length * width
-            val half = length * 0.33f
-            canvas.save()
-            canvas.translate(leaf.x * width, leaf.y * height)
-            canvas.rotate(leaf.angle)
-            val shape = Path().apply {
-                moveTo(0f, 0f)
-                cubicTo(length * 0.20f, -half, length * 0.70f, -half * 1.15f, length, 0f)
-                cubicTo(length * 0.68f, half * 1.15f, length * 0.20f, half, 0f, 0f)
-                close()
-            }
-            paint.style = Paint.Style.FILL
-            paint.shader = LinearGradient(0f, -half, length, half, from, to, Shader.TileMode.CLAMP)
-            paint.alpha = if (dark) leaf.alpha else leaf.alpha / 2
-            paint.maskFilter = BlurMaskFilter((leaf.soft * width).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
-            canvas.drawPath(shape, paint)
-            // The midrib.
-            paint.shader = null
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = (width * 0.006f).coerceAtLeast(1f)
-            paint.color = if (dark) 0xFFA9CB8E.toInt() else 0xFF7FA56B.toInt()
-            paint.alpha = leaf.alpha / 3
-            canvas.drawLine(0f, 0f, length * 0.92f, 0f, paint)
-            canvas.restore()
+        val from = tones.leafFrom.toInt()
+        val to = tones.leafTo.toInt()
+        // By day everything behind the glass is fainter.
+        val strength = if (dark) 1f else 0.5f
+        when (kind) {
+            Leafing.LEAVES -> paintLeaves(canvas, paint, width, height, from, to, tones.rib.toInt(), strength)
+            Leafing.WAVES -> paintWaves(canvas, paint, width, height, from, to, strength)
+            Leafing.ORBS -> paintOrbs(canvas, paint, width, height, from, to, strength)
         }
         bitmap.asImageBitmap()
     }
+
+private fun paintLeaves(
+    canvas: android.graphics.Canvas, paint: Paint, width: Int, height: Int, from: Int, to: Int, rib: Int, strength: Float,
+) {
+    LEAVES.forEach { leaf ->
+        val length = leaf.length * width
+        val half = length * 0.33f
+        canvas.save()
+        canvas.translate(leaf.x * width, leaf.y * height)
+        canvas.rotate(leaf.angle)
+        val shape = Path().apply {
+            moveTo(0f, 0f)
+            cubicTo(length * 0.20f, -half, length * 0.70f, -half * 1.15f, length, 0f)
+            cubicTo(length * 0.68f, half * 1.15f, length * 0.20f, half, 0f, 0f)
+            close()
+        }
+        paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(0f, -half, length, half, from, to, Shader.TileMode.CLAMP)
+        paint.alpha = (leaf.alpha * strength).roundToInt()
+        paint.maskFilter = BlurMaskFilter((leaf.soft * width).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+        canvas.drawPath(shape, paint)
+        // The midrib.
+        paint.shader = null
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = (width * 0.006f).coerceAtLeast(1f)
+        paint.color = rib
+        paint.alpha = leaf.alpha / 3
+        canvas.drawLine(0f, 0f, length * 0.92f, 0f, paint)
+        canvas.restore()
+    }
+}
+
+/** Three swells across the foot of the page. */
+private fun paintWaves(canvas: android.graphics.Canvas, paint: Paint, width: Int, height: Int, from: Int, to: Int, strength: Float) {
+    fun wave(top: Float, color: Int, alpha: Int, soft: Float, mirrored: Boolean) {
+        val y = top * height
+        val swell = width * 0.20f
+        val shape = Path().apply {
+            moveTo(-width * 0.1f, y)
+            cubicTo(width * 0.08f, y - swell, width * 0.28f, y - swell * 0.8f, width * 0.48f, y - swell * 0.1f)
+            cubicTo(width * 0.70f, y + swell * 0.7f, width * 0.92f, y + swell * 0.4f, width * 1.1f, y - swell * 0.4f)
+            lineTo(width * 1.1f, height * 1.1f)
+            lineTo(-width * 0.1f, height * 1.1f)
+            close()
+        }
+        canvas.save()
+        if (mirrored) canvas.scale(-1f, 1f, width / 2f, 0f)
+        paint.color = color
+        paint.alpha = (alpha * strength).roundToInt()
+        paint.maskFilter = BlurMaskFilter((soft * width).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+        canvas.drawPath(shape, paint)
+        canvas.restore()
+    }
+    wave(0.76f, from, 100, 0.028f, false)
+    wave(0.85f, from, 75, 0.016f, true)
+    wave(0.93f, to, 190, 0.011f, false)
+}
+
+/** Rounds of light, lit from the upper left. */
+private fun paintOrbs(canvas: android.graphics.Canvas, paint: Paint, width: Int, height: Int, from: Int, to: Int, strength: Float) {
+    fun orb(x: Float, y: Float, radius: Float, alpha: Int, soft: Float) {
+        val cx = x * width
+        val cy = y * height
+        val r = radius * width
+        paint.shader = LinearGradient(cx - r * 0.6f, cy - r * 0.6f, cx + r, cy + r, from, to, Shader.TileMode.CLAMP)
+        paint.alpha = (alpha * strength).roundToInt()
+        paint.maskFilter = BlurMaskFilter((soft * width).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+        canvas.drawCircle(cx, cy, r, paint)
+    }
+    orb(0.88f, 0.14f, 0.25f, 140, 0.056f)
+    orb(0.08f, 0.76f, 0.31f, 155, 0.066f)
+    orb(0.82f, 0.90f, 0.22f, 115, 0.040f)
+    orb(0.01f, 0.29f, 0.14f, 80, 0.046f)
+}

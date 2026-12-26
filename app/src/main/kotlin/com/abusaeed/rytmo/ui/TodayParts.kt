@@ -40,7 +40,8 @@ import androidx.compose.ui.unit.sp
 /** The pale green button. */
 @Composable
 fun SageButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val fill = if (Palette.dark) listOf(Color(0xFFE2F0CB), Color(0xFFB9D29A)) else listOf(Palette.Brand, Palette.Brand)
+    val tones = if (Palette.dark) Palette.look.night else Palette.look.day
+    val fill = listOf(Color(tones.buttonTop), Color(tones.buttonBottom))
     Row(
         modifier
             .clip(CircleShape)

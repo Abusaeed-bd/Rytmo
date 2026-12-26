@@ -4,6 +4,8 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import androidx.compose.ui.graphics.toArgb
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -55,6 +57,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Background.schedule(this)
+        Palette.accent = Settings(this).accent
         Palette.dark = when (Settings(this).theme) {
             ThemeChoice.DARK -> true
             ThemeChoice.LIGHT -> false
@@ -63,6 +66,7 @@ class MainActivity : ComponentActivity() {
         }
         val bars = if (Palette.dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        window.setBackgroundDrawable(ColorDrawable(Palette.Bg.toArgb()))
         setContent {
             RytmoTheme {
                 Surface(Modifier.fillMaxSize()) {

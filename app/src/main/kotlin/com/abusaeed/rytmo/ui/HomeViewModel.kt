@@ -11,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.abusaeed.rytmo.background.Background
 import com.abusaeed.rytmo.background.SummaryWidget
+import com.abusaeed.rytmo.data.Accent
 import com.abusaeed.rytmo.data.BackupFile
 import com.abusaeed.rytmo.data.FeedbackEntity
 import com.abusaeed.rytmo.data.HealthSource
@@ -67,6 +68,7 @@ data class Prefs(
     val distanceUnit: DistanceUnit = DistanceUnit.KM,
     val energyUnit: EnergyUnit = EnergyUnit.KCAL,
     val theme: ThemeChoice = ThemeChoice.DARK,
+    val accent: Accent = Accent.GREEN,
     val weekStart: DayOfWeek = DayOfWeek.SATURDAY,
 )
 
@@ -169,7 +171,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun readPrefs() = Prefs(
         settings.heightUnit, settings.weightUnit, settings.distanceUnit,
-        settings.energyUnit, settings.theme, settings.weekStart,
+        settings.energyUnit, settings.theme, settings.accent, settings.weekStart,
     )
 
     private val mutablePrefs = MutableStateFlow(readPrefs())
@@ -181,6 +183,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         settings.distanceUnit = prefs.distanceUnit
         settings.energyUnit = prefs.energyUnit
         settings.theme = prefs.theme
+        val recoloured = settings.accent != prefs.accent
+        settings.accent = prefs.accent
+        if (recoloured) viewModelScope.launch { SummaryWidget.refresh(getApplication()) }
         settings.weekStart = prefs.weekStart
         mutablePrefs.value = prefs
     }

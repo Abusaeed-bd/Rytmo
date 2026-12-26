@@ -274,9 +274,9 @@ fun WeatherIcon(sky: Sky, isDay: Boolean, size: Dp, moving: Boolean = true) {
     val fall by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "fall")
     val name = skyName(sky)
     val sun = if (Palette.dark) Color(0xFFF4D06F) else Color(0xFFE8A317)
-    val moon = if (Palette.dark) Color(0xFFDCE8CC) else Color(0xFF6D7FA8)
-    val cloud = if (Palette.dark) Color(0xFFEEF5E8) else Color(0xFFA9BCC8)
-    val grey = if (Palette.dark) Color(0xFF9DB3A6) else Color(0xFF7D93A0)
+    val moon = if (Palette.dark) Palette.Sleep else Color(0xFF6D7FA8)
+    val cloud = if (Palette.dark) Palette.Ink else Color(0xFFA9BCC8)
+    val grey = if (Palette.dark) Palette.Muted else Color(0xFF7D93A0)
     val rain = if (Palette.dark) Color(0xFF8FD0F4) else Color(0xFF1E7FB8)
     Canvas(Modifier.size(size, size * 0.9f).semantics { contentDescription = name }) {
         val u = this.size.width / 40f
