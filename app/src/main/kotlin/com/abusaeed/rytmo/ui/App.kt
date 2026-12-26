@@ -118,7 +118,7 @@ private fun Screens(
         bottomBar = { if (page == Page.TABS) FloatingBar(tab) { tab = it } },
     ) { padding ->
         // A new scroll position for every screen.
-        key(page, tab) {
+        key(page, tab, trip) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -143,7 +143,7 @@ private fun Screens(
                 if (page == Page.PROFILE) {
                     ProfileScreen(profile, notes, viewModel) { page = Page.SETTINGS }
                 } else if (page == Page.TRIPS) {
-                    TripsScreen(viewModel, trip) { page = Page.TABS }
+                    TripsScreen(viewModel, trip, { trip = it }) { page = Page.TABS }
                 } else if (page == Page.BAND) {
                     BandScreen(viewModel.band) { page = Page.SETTINGS }
                 } else if (page == Page.SETTINGS) {

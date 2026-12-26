@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Background.schedule(this)
         TripRecorder.sync(this)
+        TripRecorder.recover(this)
         Palette.accent = Settings(this).accent
         Palette.dark = when (Settings(this).theme) {
             ThemeChoice.DARK -> true

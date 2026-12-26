@@ -225,15 +225,14 @@ fun TripsCard(viewModel: HomeViewModel, open: (Long) -> Unit) {
 const val NONE = -1L
 
 @Composable
-fun TripsScreen(viewModel: HomeViewModel, first: Long, onBack: () -> Unit) {
+fun TripsScreen(viewModel: HomeViewModel, picked: Long, pick: (Long) -> Unit, onBack: () -> Unit) {
     val trips by viewModel.trips.collectAsStateWithLifecycle()
-    var picked by rememberSaveable { mutableLongStateOf(first) }
     val trip = trips.firstOrNull { it.id == picked }
-    BackHandler { if (picked != NONE && first == NONE) picked = NONE else onBack() }
+    BackHandler { if (picked != NONE) pick(NONE) else onBack() }
 
     if (picked != NONE) {
-        TextButton(onClick = { if (first == NONE) picked = NONE else onBack() }) { Text(tr("‹ Back", "‹ পেছনে")) }
-        if (trip != null) TripDetail(viewModel, trip) { if (first == NONE) picked = NONE else onBack() }
+        TextButton(onClick = { pick(NONE) }) { Text(tr("‹ Back", "‹ পেছনে")) }
+        if (trip != null) TripDetail(viewModel, trip) { pick(NONE) }
         return
     }
 
@@ -247,7 +246,7 @@ fun TripsScreen(viewModel: HomeViewModel, first: Long, onBack: () -> Unit) {
     trips.groupBy { dayOf(it.startTime) }.forEach { (date, list) ->
         Section(dayName(date)) {
             list.forEach { item ->
-                Column(Modifier.padding(horizontal = 12.dp)) { TripRow(item) { picked = item.id } }
+                Column(Modifier.padding(horizontal = 12.dp)) { TripRow(item) { pick(item.id) } }
             }
         }
     }

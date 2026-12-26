@@ -85,6 +85,13 @@ object TripRecorder {
         }
     }
 
+    /** A trip left open because the app was stopped is taken up again, or closed. */
+    fun recover(context: Context) {
+        if (Settings(context).tripKind.isNotEmpty() && TripService.live.value == null) {
+            send(context, Intent(context, TripService::class.java))
+        }
+    }
+
     fun record(context: Context, kind: TripKind) =
         send(context, Intent(context, TripService::class.java).setAction(TripService.RECORD).putExtra(TripService.WHAT, kind.name))
 

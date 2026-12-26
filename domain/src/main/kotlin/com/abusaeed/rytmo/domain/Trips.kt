@@ -142,9 +142,14 @@ object Trips {
         return if (fast * 2 > moving) TripKind.RUN else TripKind.WALK
     }
 
-    /** Very short scraps are mostly the phone guessing wrong. */
-    fun worthKeeping(kind: TripKind, seconds: Long, metres: Double): Boolean =
-        seconds >= 120 && metres >= if (kind.ride) 500 else 150
+    /**
+     * Very short scraps are mostly the phone guessing wrong. Indoors the position wanders and adds
+     * up to some distance, so the path must also have got somewhere away from where it began.
+     */
+    fun worthKeeping(kind: TripKind, seconds: Long, points: List<TripPoint>): Boolean {
+        if (seconds < 120 || points.size < 2 || length(points) < if (kind.ride) 500 else 150) return false
+        return points.maxOf { metres(points.first(), it) } >= if (kind.ride) 300 else 80
+    }
 
     /**
      * A rough figure from the usual effort of each activity, for someone's weight.

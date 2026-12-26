@@ -222,8 +222,11 @@ class TripService : Service() {
         val name = if (!byHand && done.onFoot) Trips.footKind(path) else done
         val end = path.lastOrNull()?.time ?: start
         val length = Trips.length(path)
-        val worth = path.size >= 2 &&
-            if (byHand) length >= 20 else Trips.worthKeeping(name, (end - start) / 1000, length)
+        val worth = if (byHand) {
+            path.size >= 2 && length >= 20
+        } else {
+            Trips.worthKeeping(name, (end - start) / 1000, path)
+        }
         if (worth) {
             val row = TripEntity(
                 startTime = start, endTime = end, kind = name.name, metres = length,

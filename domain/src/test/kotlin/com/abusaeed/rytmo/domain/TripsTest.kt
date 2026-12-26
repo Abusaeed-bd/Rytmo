@@ -58,9 +58,12 @@ class TripsTest {
 
     @Test
     fun scrapsAreNotKept() {
-        assertTrue(!Trips.worthKeeping(TripKind.WALK, 60, 500.0))
-        assertTrue(!Trips.worthKeeping(TripKind.VEHICLE, 300, 200.0))
-        assertTrue(Trips.worthKeeping(TripKind.WALK, 300, 200.0))
+        val walk = listOf(point(0, 0.0), point(150, 200.0))
+        val wandering = (0..40).map { point(it * 5, if (it % 2 == 0) 0.0 else 20.0) }
+        assertTrue(!Trips.worthKeeping(TripKind.WALK, 60, walk))
+        assertTrue(!Trips.worthKeeping(TripKind.VEHICLE, 300, walk))
+        assertTrue(!Trips.worthKeeping(TripKind.WALK, 300, wandering))
+        assertTrue(Trips.worthKeeping(TripKind.WALK, 300, walk))
     }
 
     @Test
